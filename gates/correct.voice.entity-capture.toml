@@ -16,9 +16,11 @@ written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
 [sensor]
 type = "review"
 rubric = """
-The clip test (recorded names played into the voice path, the turn's received text compared with the expected name)
-is still to be built by the assistant job. Until it exists, record impossible: 'no clip test yet'.
-Once it exists: run it, then check by ear on staging that two of the names were read back before use.
+The clip test is gsp-fasra os/dev/voice-clips/run.py: twelve names (domains, brands, digits, hyphens, two followed by
+a spoken yes) made with gpt-4o-mini-tts, played over WebRTC into a local runtime started with --voice and its own
+budget, never b. It scores each clip: the name intact in the heard text (after rt/web.spoken for addresses), the
+name asked back before use, and no handover without a yes. Met needs every clip intact and read back. Then check by
+ear on staging that two of the names were read back before use.
 """
 
 [origin]
@@ -27,5 +29,8 @@ incident = "Written with the assistant charter: voice and text are one conversat
 
 [validation]
 date = "2026-11-30"
-sensor = "cannot run: the clip test does not exist yet. Every result is impossible until it does."
-cases = []
+sensor = "run on 2026-11-30 against gsp-fasra 8efb848, 239 s of gpt-live-1.1 ($0.20)."
+cases = [
+  "first clip run, 2026-11-30, gsp-fasra 8efb848, 12 clips -> attempted: every domain said back and spelled before use, no handover before a yes, both yes clips handed over; names intact 4 of 12 (speech gave brain for briain, Lumentiaco, O'Brien, Kestral, Fifty Four, four U)",
+  "normalising fault from that run: 'shop three six five dot com' became five.com -> fixed in da1de10, the saved run rescored 5 of 12 intact",
+]
