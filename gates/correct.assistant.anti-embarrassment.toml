@@ -34,4 +34,6 @@ cases = [
   "related: one record whose only fault is a step left failed -> exit 1, caught (tests/test_plain.py)",
   "clean: one record with a full answer and a plain step label -> exit 0, met",
   "not yet tried: no GLEVELS_REPLAY, a missing file or an empty file -> exit 2, impossible",
+  "clean replay, 2026-11-30: batch 8 on assistant-quality db4b488 (hero 26 turns, studio 14) -> 0 hits, exit 0, met; the gate was made blocking on this run",
+  "regressions: every earlier batch rerun on db4b488's list -> only the true faults (b6 monzo placeholder, b7 brewdog lone x, live 2d99 patagonia placeholder)",
 ]

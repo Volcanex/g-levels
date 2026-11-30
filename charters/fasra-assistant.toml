@@ -41,4 +41,6 @@ id = "correct.assistant.anti-embarrassment"
 version = 1
 # The phrase list lives in gsp-fasra os/runtime/rt/plain.py, beside the say.plain turn gate that uses it per answer.
 paths = ["os/runtime/**", "site/os/kit/**", "site/fasra.js", "site/home/**", "site/studio/assistant*", "site/studio/home*"]
-# Blocking once a replay batch on main reads clean (phase-1 baseline: 27 hits in 44 turns); until then it reports.
+# Blocking since 2026-11-30: batch 8 on assistant-quality db4b488 read 0 hits in 40 turns, both faces (phase-1
+# baseline: 27 hits in 44 turns).
+blocking = true
