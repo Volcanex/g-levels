@@ -225,8 +225,54 @@ function analyse(o) {
     return { left: r.left, right: r.right, top: r.top + cut, bottom: r.bottom - cut, width: r.width, height: r.height - 2 * cut };
   };
 
+  /* A length inside a clip-path: px, %, or a calc() of them, against ref px. Parsed by hand, so a page's
+     CSP against eval cannot stop it. null when it is anything else. */
+  const lenOf = (v, ref) => {
+    const toks = v.replace(/^calc\(/, "(").match(/-?[\d.]+(?:px|%)?|[-+*/()]/g);
+    if (!toks || toks.join("") !== v.replace(/^calc\(/, "(").replace(/\s+/g, "")) return null;
+    let i = 0;
+    const atom = () => {
+      const t = toks[i++];
+      if (t === "(") { const x = sum(); i++; return x; }
+      if (t === "-") return -atom();
+      if (t === undefined) return NaN;
+      return t.endsWith("%") ? parseFloat(t) * ref / 100 : parseFloat(t);
+    };
+    const prod = () => { let x = atom(); while (toks[i] === "*" || toks[i] === "/") x = toks[i++] === "*" ? x * atom() : x / atom(); return x; };
+    const sum = () => { let x = prod(); while (toks[i] === "+" || toks[i] === "-") x = toks[i++] === "+" ? x + prod() : x - prod(); return x; };
+    const x = sum();
+    return i === toks.length && isFinite(x) ? x : null;
+  };
+  /* The box a clip-path inset() leaves of an element, or null when it has none this can read. */
+  const insetMemo = new Map();
+  const insetOf = (el) => {
+    if (insetMemo.has(el)) return insetMemo.get(el);
+    let v = null;
+    const c = cs(el).clipPath;
+    if (c && c.startsWith("inset(")) {
+      const body = c.slice(6, c.lastIndexOf(")")).split(/\sround\s/)[0].trim();
+      const parts = [];
+      let depth = 0, cur = "";
+      for (const ch of body) {
+        if (ch === "(") depth++;
+        if (ch === ")") depth--;
+        if (/\s/.test(ch) && !depth) { if (cur) parts.push(cur); cur = ""; } else cur += ch;
+      }
+      if (cur) parts.push(cur);
+      const [t, r = t, b = t, l = r] = parts;
+      const R = rectOf(el);
+      const n = [lenOf(t, R.height), lenOf(r, R.width), lenOf(b, R.height), lenOf(l, R.width)];
+      if (parts.length && parts.length <= 4 && !n.some((x) => x === null)) {
+        v = { left: R.left + n[3], right: R.right - n[1], top: R.top + n[0], bottom: R.bottom - n[2] };
+      }
+    }
+    insetMemo.set(el, v);
+    return v;
+  };
+
   /* What the ancestors leave visible of an element: the intersection of every
-     box above it that clips or scrolls. Text outside it is not on screen. */
+     box above it that clips or scrolls, and of every clip-path inset() on it or
+     above it. Text outside it is not on screen. */
   const clipMemo = new Map();
   const clipOf = (el) => {
     if (!el || el === document.documentElement) return { left: -1e9, top: -1e9, right: 1e9, bottom: 1e9 };
@@ -247,6 +293,8 @@ function analyse(o) {
         bottom: s.overflowY !== "visible" ? Math.min(up.bottom, r.bottom) : up.bottom,
       };
     }
+    const ins = insetOf(el);
+    if (ins) v = { left: Math.max(v.left, ins.left), right: Math.min(v.right, ins.right), top: Math.max(v.top, ins.top), bottom: Math.min(v.bottom, ins.bottom) };
     clipMemo.set(el, v);
     return v;
   };
@@ -391,7 +439,21 @@ function analyse(o) {
 
   /* ---------- text inside its box ---------- */
   const perBox = new Map();
+  const cutBy = new Set();
   for (const t of texts) {
+    /* A clip-path that hides the whole line hides it on purpose (a shut rail's labels). One that cuts
+       through a line that still shows cuts it off. */
+    let hidden = false;
+    for (let p = t.el; p && p !== document.documentElement && !hidden; p = p.parentElement) {
+      const c = insetOf(p);
+      if (!c) continue;
+      const i = ink(t.r);
+      if (!clamp(i, c)) { hidden = true; break; }
+      const over = { left: c.left - i.left, right: i.right - c.right, top: c.top - i.top, bottom: i.bottom - c.bottom };
+      const side = Object.keys(over).reduce((a, z) => over[z] > over[a] ? z : a);
+      if (over[side] > 1 && !cutBy.has(p) && cutBy.add(p)) add("text-cut-off", "block", p, `text runs ${Math.round(over[side])}px past the ${side} edge of its clip-path and is cut off`, rectOf(p));
+    }
+    if (hidden) continue;
     const B = boxAbove(t.el, true);
     if (!B || CONTROL.has(B.tagName) && B.tagName !== "BUTTON") continue;
     const s = cs(B);

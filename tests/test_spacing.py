@@ -289,3 +289,19 @@ def test_a_gate_run_compares_the_page_with_the_repos_other_pages(render, tmp_pat
         assert p.returncode == 0, p.stdout + p.stderr
     finally:
         srv.shutdown()
+
+
+def test_a_clip_path_that_hides_a_line_is_not_a_cut_but_one_through_a_line_is(render):
+    # From Studio's shut rail (30 Nov): its labels sit past a clip-path inset that shows only the icon cell.
+    def cuts(page):
+        p, results = render(page, "--viewports", "desktop=1440x900", "--states", "loaded")
+        return p, [f["selector"] + " " + f["detail"] for r in results for f in r["findings"]
+                   if f["check"] == "text-cut-off" and f["severity"] == "block"]
+    p, said = cuts("clip-path.html")
+    assert not said and p.returncode == 0, said
+    p, said = cuts("clip-path-bare.html")
+    assert any("#pane" in s for s in said) and p.returncode == 1, said
+    p, said = cuts("clip-path-partial.html")
+    assert any("#partial" in s and "clip-path" in s for s in said), said
+    assert not any("a.row" in s for s in said), said
+    assert p.returncode == 1

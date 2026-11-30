@@ -1,0 +1,17 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width">
+<!-- A shut rail as Studio draws it (30 Nov): a 56px pane that clips, and rows whose clip-path shows only the icon cell.
+     clip-path-bare.html drops the clip-path, so the pane alone cuts the labels. clip-path-partial.html adds an inset
+     through a line that still shows. -->
+<style>
+  body { margin: 0; font: 15px/24px sans-serif; display: flex; gap: 48px; }
+  .pane { width: 56px; height: 100vh; overflow: hidden; background: #eef; padding-top: 16px; }
+  .row { display: flex; align-items: center; gap: 16px; width: 220px; height: 40px; padding-left: 16px;
+         clip-path: inset(0 calc(100% - 56px) 0 0 round 8px); }
+  .bare .row { clip-path: none; }
+  .i { flex: none; width: 24px; height: 24px; background: #557; border-radius: 4px; }
+  main { padding: 32px; }
+  #partial { width: 280px; padding: 16px; background: #f4f4f6; clip-path: inset(0 30% 0 0); }
+</style>
+<div class="pane bare" id="pane"><a class="row" href="#"><span class="i"></span><span>Baseline findings</span></a>
+  <a class="row" href="#"><span class="i"></span><span>AI traffic scan</span></a></div>
