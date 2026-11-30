@@ -1,0 +1,37 @@
+id = "fasra-assistant"
+title = "Fasra's assistant: the hero chat and Studio's assistant, one technology with two prompts"
+extends = ["fasra-site"]
+repos = ["gsp-fasra"]
+# Agreed with Gabriel on 2026-11-30. It extends fasra-site, so the copy gates (correct.copy.voice, house glyphs) and
+# through look the spacing, on-system, assets and motion gates already hold on these paths. They are not pinned again here.
+principles = [
+  "Answers come from the person's real data and say where the numbers come from.",
+  "As fast as quality allows, never faster at quality's cost.",
+  "The hero and Studio run the same technology with different prompts, and the hero leans to onboarding.",
+  "Voice and text are one conversation: what you say reaches the same agent as what you type.",
+  "Nothing the assistant shows looks empty, broken or half-made.",
+]
+
+[[gates]]
+id = "correct.assistant.speed"
+version = 1
+paths = ["os/runtime/**", "site/os/kit/**", "site/fasra.js", "site/home/**", "site/studio/assistant*", "site/studio/home*"]
+
+[[gates]]
+id = "correct.assistant.adversarial-review"
+version = 1
+paths = ["os/runtime/**", "site/os/kit/**", "site/fasra.js", "site/home/**", "site/studio/assistant*", "site/studio/home*"]
+blocking = true
+
+[[gates]]
+id = "correct.assistant.live-data"
+version = 1
+# Studio's account scope only: the hero has no account and may teach with labelled examples.
+paths = ["os/runtime/rt/account*.py", "os/runtime/rt/store.py", "site/studio/assistant*", "site/studio/home*"]
+blocking = true
+
+[[gates]]
+id = "correct.voice.entity-capture"
+version = 1
+# Not blocking until the clip test exists.
+paths = ["os/runtime/**", "site/os/kit/**"]

@@ -1,0 +1,37 @@
+id = "correct.assistant.live-data"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "A signed-in person's answers come from their own live Baseline data and say where the numbers come from. Sample or fixture data appears only when it is labelled as an example."
+guidance = """
+In Studio's account scope every tool the assistant calls reads the signed-in account's Baseline data, live
+or from its stored audits, never the fixture catalogue or the invented studies the runtime tests with. Each
+number in an answer names its source (which audit, report or study, and its date). When the account has no
+data for a question, say so and offer the step that gets it. Do not fill the gap with a sample. A sample shown
+to teach (onboarding, the hero) carries an example label on the screen, next to the numbers.
+"""
+pass = "met: the reviewer asked the staging proof account's assistant at least five questions about its own data, every number matched the account's Baseline data and named its source, and no fixture value appeared unlabelled. attempted: some answers are right and sourced but one is unsourced or from a fixture, named in the note. There is no command for this yet: say so in the note on every result."
+remediation = "Trace the wrong number back through the turn's step trace to the tool that produced it. If it came from a fixture, route that tool to the account's Baseline data in account mode. If it has no source, add the audit or report and its date to what the tool returns and to the answer. Never hide a gap with sample data."
+written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
+
+[sensor]
+type = "review"
+rubric = """
+You did not build this. There is no mechanical sensor yet: say that in the note.
+1. Sign in to Studio on staging as the staging proof account. Never a real client.
+2. Read the account's own numbers from Baseline directly (its studies, latest audits, reports) and write down five.
+3. Ask the assistant five questions whose answers use those numbers. Compare each.
+4. For each number: does it match, does it name its source and date, is it from this account?
+5. Look for fixture values (the runtime's invented studies and .example sites) anywhere on screen. Unlabelled is a catch.
+6. met only if all five match, all are sourced, and no unlabelled sample shows.
+"""
+
+[origin]
+date = "2026-11-30"
+incident = "Written with the assistant charter at the owner's request, so Studio's assistant answers from the person's real data: the runtime was built and replayed on a fixture catalogue of invented studies, and moving it to signed-in accounts is where a fixture could leak into a real answer."
+
+[validation]
+date = "2026-11-30"
+sensor = "review rubric only, no command exists. Not validated: it needs the assistant in account mode on staging with the proof account."
+cases = []

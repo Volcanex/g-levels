@@ -1,0 +1,31 @@
+id = "correct.voice.entity-capture"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+principle = "A domain or brand name said aloud reaches the turn intact, and the assistant says it back to the person before it uses it."
+guidance = """
+Speech models mangle names: example dot com becomes an example.com that is wrong, a brand becomes a common word.
+Before a spoken name is used in a tool call (a study, an audit, a crawl), read it back in the words the person
+would recognise and wait for a yes or a correction. Prefer the spelling the person's account already holds when
+one is close. Voice and text are one conversation, so a correction typed in the chat applies to the spoken turn.
+"""
+pass = "met: the clip test passes every recorded name (domains, brands, names with digits and hyphens), and each was confirmed back before use. attempted: some names arrive wrong or are used unconfirmed, listed in the note. Until the clip test exists, record impossible with that reason."
+remediation = "For each failed clip, see where the name broke: transcription, normalising (spoken dots and dashes) or the turn ignoring the confirmation. Fix that stage. Add the clip to the set so it stays fixed."
+written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
+
+[sensor]
+type = "review"
+rubric = """
+The clip test (recorded names played into the voice path, the turn's received text compared with the expected name)
+is still to be built by the assistant job. Until it exists, record impossible: 'no clip test yet'.
+Once it exists: run it, then check by ear on staging that two of the names were read back before use.
+"""
+
+[origin]
+date = "2026-11-30"
+incident = "Written with the assistant charter: voice and text are one conversation in Fasra, and a misheard domain sent to a crawl or an audit spends credits on the wrong site."
+
+[validation]
+date = "2026-11-30"
+sensor = "cannot run: the clip test does not exist yet. Every result is impossible until it does."
+cases = []

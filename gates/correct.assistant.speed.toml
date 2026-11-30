@@ -1,0 +1,46 @@
+id = "correct.assistant.speed"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+principle = "The assistant is as fast as quality allows and never faster at quality's cost. Something visible moves within a second, an answer lands in a few seconds, and a long job shows its progress instead of leaving the person waiting."
+guidance = """
+The targets are a high-end goal, not a contract: the first visible step within 1 s of sending, the answer
+at p50 6 s or less and p90 15 s or less per face (hero and Studio counted apart) over the replay batch, and
+any job past 15 s shows what it is doing as it goes. Measure with the runtime's step trace, one `[step]`
+line per model call, router call, tool, sandbox run, gate pass and Baseline call, which `python -m rt.trace`
+sums into p50 and p90 per kind and name. Find the slow stage there before changing anything. Make that stage
+faster: cache, run in parallel, stream, skip work that is repeated, move work before the turn. Never meet the
+budget by dropping a check, cutting a gate, choosing a weaker model or giving a thinner answer.
+"""
+pass = "met: over the replay batch on each face the turn's first step lands within 1 s, the answer p50 is at most 6 s and p90 at most 15 s, and every turn over 15 s showed progress while it ran. attempted: a number is over, with the per-stage table and the stage that took the time. A run that got faster by losing a check, a gate, model strength or answer content is a catch, recorded attempted however fast it was. The owner may override these targets."
+remediation = "Read the rt.trace table sorted by total time and name the stage that dominates. Fix that stage: cache what repeats, run independent calls side by side, stream the first words, move work out of the turn. Do not drop checks, cut gates, switch to a weaker model or shorten answers to make the numbers: record attempted with the numbers instead and let the owner decide."
+written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
+
+[sensor]
+type = "review"
+# Mechanical half: the step trace summary (os/runtime/rt/trace.py, on gsp-fasra branch assistant-quality
+# as of 2026-11-30). It prints p50 and p90 per kind and name and always exits 0, so it never catches on its own.
+# The rubric reads the numbers. A --gate mode with the thresholds, like voice.live_bench, would make this a command gate.
+run = "cd {repo}/os/runtime && python3 -m rt.trace < ${GLEVELS_TRACE:-/dev/null}"
+rubric = """
+You did not build this.
+1. Run the replay batch on each face (hero and Studio) and keep the runtime's stderr or journal. Feed it to `python -m rt.trace`.
+2. From the `turn` lines read the time to first step and the whole turn per face. Report first step p90, answer p50 and p90 per face.
+3. Open one turn over 15 s on screen. Did the person see progress the whole time, or dead air?
+4. Compare with the last recorded run. If it got faster, check the diff: a removed gate, a skipped check, a weaker model id in RT_MODEL_TURN or RT_MODEL_HEAVY, or shorter answers on the same tasks is a catch. Record attempted with what was traded.
+5. met only when all targets hold with nothing traded. Otherwise attempted with the per-stage table and the slow stage named.
+"""
+
+[origin]
+date = "2026-11-30"
+incident = "Set at the owner's request when the assistant charter was written. His words: 'Things should be well optimized but they take as long as they take ... we can't force shortcuts because then we'll get loose quality so I think decide a reasonable high-end goal ... feel free to override the speed gates because they could go wrong'."
+
+[validation]
+date = "2026-11-30"
+sensor = "rt.trace summary on three synthetic journals of ten Studio turns each, judged by the rubric's thresholds"
+cases = [
+  "original: a slow batch (turns 4 to 20 s) -> p50 8000 ms, p90 20000 ms, both over, attempted",
+  "related: a fast middle with a slow tail (most turns under 6 s, two near 18 s) -> p50 5800 ms passes, p90 19000 ms over, attempted",
+  "clean: turns 2 to 12 s -> p50 5000 ms, p90 12000 ms, met",
+  "not yet tried: a run made faster by a weaker model or a dropped gate. That catch is judged in the rubric's step 4, by diff, and has no mechanical half",
+]

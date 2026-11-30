@@ -1,0 +1,34 @@
+id = "fasra-move"
+title = "Moving Baseline's customer side into Fasra Studio"
+extends = ["fasra-site"]
+repos = ["gsp-fasra", "baselinelabs"]
+# Agreed with Gabriel on 2026-11-30 ("yeah sure" to conversion parity pinned blocking and a move charter).
+# baselinelabs is named for correct.fasra.baseline-unchanged, whose paths there are its Caddyfile and the
+# embed-mode files. The other gates' paths only exist in gsp-fasra.
+principles = [
+  "Moving Baseline's customer side into Fasra Studio loses nothing, leaks nothing and breaks nothing on baselinelabs.ai.",
+]
+
+[[gates]]
+id = "correct.fasra.conversion-parity"
+version = 1
+paths = ["convert/**", "site/studio/**"]
+blocking = true
+
+[[gates]]
+id = "correct.fasra.client-reach"
+version = 1
+paths = ["site/studio/**", "os/dev/legacy-*"]
+blocking = true
+
+[[gates]]
+id = "correct.fasra.account-isolation"
+version = 1
+paths = ["site/studio/**", "os/runtime/rt/**"]
+blocking = true
+
+[[gates]]
+id = "correct.fasra.baseline-unchanged"
+version = 1
+paths = ["Caddyfile", "site/studio/legacy/**", "convert/**"]
+blocking = true

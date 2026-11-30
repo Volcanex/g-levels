@@ -1,0 +1,35 @@
+id = "correct.fasra.account-isolation"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "Two accounts never see each other's studies, reports, chats or artifacts, in Studio or through the assistant."
+guidance = """
+Every read in Studio and the runtime is keyed by the signed-in session's account, never by an id the client
+sends. A thread, run or artifact id from another account answers exactly as a made-up one. Test with invented
+accounts and .example sites (os/runtime/tests/test_account_isolation.py does this with a marker in one account's
+data and checks it never appears in a byte another account gets). On staging use the proof account and a second
+invented account. Never a real client's account.
+"""
+pass = "met: test_account_isolation.py passes, and the reviewer, signed in as two accounts on staging, finds none of the first account's studies, reports, chat threads or artifacts from the second, by the screens, by the assistant, or by pasting the first account's ids. attempted: the tests pass but the two-account walk was not done, said in the note. Any leak is a catch and blocks."
+remediation = "Find the route or tool that returned the other account's byte. Key it by the session's account in the one place that decides access, never in the screen. Add the route to the test with the marker. Rerun."
+written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
+
+[sensor]
+type = "review"
+run = "cd {repo}/os/runtime && .venv/bin/pytest -q tests/test_account_isolation.py"
+rubric = """
+You did not build this.
+1. The run line is the runtime's isolation tests (invented accounts, marker data). Its venv must hold pydantic_monty.
+2. On staging, sign in as the proof account and as a second invented account in two browser profiles. Never a real client.
+3. From the second, try to open the first's study, report, chat thread and artifact by their ids (screens, URLs, and asking the assistant).
+4. Every one must answer as a made-up id. Anything else is a catch.
+"""
+
+[origin]
+date = "2026-11-30"
+incident = "Written with the move charter at the owner's request: once Baseline's clients and the assistant share Studio, one account's work showing in another's would leak a client's data."
+
+[validation]
+date = "2026-11-30"
+sensor = "test_account_isolation.py on gsp-fasra main"
+cases = ["cannot run on h today: os/runtime has no .venv and the system Python lacks pydantic_monty, so collection fails. Not validated."]

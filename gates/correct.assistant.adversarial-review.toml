@@ -1,0 +1,47 @@
+id = "correct.assistant.adversarial-review"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-spacing"
+principle = "Before assistant or home work ships, someone who did not build it uses the product as a new customer would and tries to tear it apart. Nothing it shows looks empty, broken, made up or half-made, because one empty chart can cost the whole UI its credibility."
+guidance = """
+Expect an independent critic on every ship. Build so it finds nothing: no chart or panel without data
+(show a real empty state that says what will appear and how to get it, or do not draw it), even spacing
+(load g-spacing), something moving while the assistant works, only the person's own numbers with their
+source, sample data only when labelled as an example, no internal words (run ids, tool names, gate names,
+model names), no NaN, undefined or missing icons, and copy that sounds like a person (anti-ai-voice).
+When the critique comes back, fix each finding or list it for Gabriel with a reason. Never argue a finding away.
+"""
+pass = "met: the critic ran on this ship, recorded its findings with counts, and every finding was fixed and checked by the critic again or listed for Gabriel with a reason. attempted: the critique ran and some findings are open, each named in the note. A ship with no critique recorded is a silent gate. A critic who built the work, or ran below Opus medium, does not count."
+remediation = "Take the finding list in order of trust lost. For each, open its screenshot, fix the screen, and take a new screenshot at the same place. Empty charts get data or a designed empty state, not a placeholder. Jargon gets plain words. Made-up or sample data gets the person's own or an example label. Then ask the critic to look again at the fixed places only."
+written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
+
+[sensor]
+type = "review"
+rubric = """
+You did not build this, and you are Opus medium or better. Load g-spacing and anti-ai-voice.
+Use the product as a new customer would: the hero on fasra.ai/staging, then sign in to Studio on staging with
+the staging proof account. Never production, never a real client. Ask it real questions by text, and by voice where it can.
+Try to make it look bad. Look for:
+1. empty charts, empty panels and empty states that say nothing useful
+2. spacing faults by the g-spacing checklist, at phone and desktop width
+3. dead air: a wait with nothing moving
+4. wrong or made-up data, numbers with no source
+5. sample or fixture data passed off as the person's own
+6. jargon and internal words (run ids, tool and gate names, model names, stack traces)
+7. broken visuals: NaN, undefined, missing icons or favicons, broken images
+8. copy that sounds like AI
+9. anything else that would make a prospect stop trusting it
+Every finding needs evidence: the screenshot path, where on screen, and what is wrong. No evidence, no finding.
+Record the counts per item above (glevels record ... --note "counts: empty 2, spacing 3 ..."). Send the list to the builder.
+After the builder's fixes, look again at the fixed places only. met when every finding is fixed or listed for Gabriel.
+"""
+
+[origin]
+date = "2026-11-30"
+incident = "Asked for by the owner when the assistant charter was written: 'empty charts spacing issues can lose the credibility of the whole UI design ... really empty things look stupid ... you have a Claude agent go and rip it apart ... from a UX and UI and experience perspective ... those critiques go back. We just do one of those pass for sure.'"
+
+[validation]
+date = "2026-11-30"
+sensor = "not run yet. It needs a ship of assistant or home work on staging and a separate critic agent. The first ship under this charter is its first run, and its counts are the first evidence."
+cases = []

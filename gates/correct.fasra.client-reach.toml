@@ -1,0 +1,43 @@
+id = "correct.fasra.client-reach"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "Every Baseline screen a client uses is reachable inside Fasra Studio, rebuilt or shown in the legacy frame. Nothing sends a person out to baselinelabs.ai except the designed can't-load state."
+guidance = """
+Studio's registry (site/studio/registry.js and screens.js) lists every ledger screen and how Studio holds it:
+rebuilt, or framed from the frame host. Add a screen to the registry before building it. A link, button or
+script move that leaves Studio's origin, goes to its /api/ or opens its own tab is a way out, and the only one
+allowed is the hand-over on the refusal cover or the way-out note. Test with the legacy door locally: it plays
+every host on one port and stubs the rest, so nothing reaches Baseline.
+"""
+pass = "met: legacy-links exits 0 (no link out on Home, every section page and every framed screen at 1440 and 390), legacy-walk exits 0, and every ledger screen has a registry entry. attempted: a fault remains, named in the note with the page and link. Exit 2 from the check is impossible, with its reason."
+remediation = "For each fault legacy-links prints, change the link to the Studio screen that holds that address (registry.js), or add the screen to the registry if it is missing. A link to Baseline's own name stays only on the can't-load cover. Rerun the check."
+written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
+
+[sensor]
+type = "review"
+# Sensors live on gsp-fasra branch studio-legacy as of 2026-11-30 (os/dev/legacy-check.sh, legacy-links.py,
+# legacy-walk.py, legacy-sweep.py). OUT is a compiled Baseline output folder (compile.py in a Baseline tree).
+run = "cd {repo} && OUT=${BASELINE_OUT:-} CHECK=os/dev/legacy-links.py bash os/dev/legacy-check.sh"
+cannot_run_exit = 2
+rubric = """
+You did not build this.
+1. The run line is legacy-links. Also run `OUT=... bash os/dev/legacy-check.sh` (the walk) and read its JSON line.
+2. List the ledger screens from registry.js and check each one opens in Studio, rebuilt or framed, at 390 and 1440.
+3. On staging only, if a signed-in cookie jar for the proof account is at hand, run legacy-sweep.py --from-registry
+   against baselinelabs.ai and the frame host: every page Baseline serves must be served framed with its chrome hidden.
+4. Try the way out by hand on one framed screen: a link to Baseline must land on the can't-load cover, nowhere else.
+5. met only if all three sensors are clean and no screen is missing.
+"""
+
+[origin]
+date = "2026-11-30"
+incident = "Written with the move charter at the owner's request: Baseline's customer side moves into Fasra Studio, and a screen that is missing or links back out to baselinelabs.ai leaves a client stranded between the two."
+
+[validation]
+date = "2026-11-30"
+sensor = "legacy-check.sh with CHECK=os/dev/legacy-links.py on studio-legacy, OUT from a Baseline worktree's compiled output"
+cases = [
+  "clean: studio-legacy 91b803a with a Baseline worktree output -> 89 pages, 73 rows, 2560 links, no faults, exit 0",
+  "not yet tried: the original failure (a framed row linking to baselinelabs.ai) and a related one (a link into Studio's /api/). The sensor names both in its docstring, but no planted case was run here",
+]
