@@ -28,7 +28,7 @@ id = "correct.assistant.live-data"
 version = 1
 # Studio's account scope only: the hero has no account and may teach with labelled examples.
 paths = ["os/runtime/rt/account*.py", "os/runtime/rt/store.py", "site/studio/assistant*", "site/studio/home*"]
-blocking = true
+# Blocking once its sensor runs and passes three cases (lead, 2026-11-30): until then it reports, it does not stop work.
 
 [[gates]]
 id = "correct.voice.entity-capture"
