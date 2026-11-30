@@ -35,3 +35,10 @@ id = "correct.voice.entity-capture"
 version = 1
 # Not blocking until the clip test exists.
 paths = ["os/runtime/**", "site/os/kit/**"]
+
+[[gates]]
+id = "correct.assistant.anti-embarrassment"
+version = 1
+# The phrase list lives in gsp-fasra os/runtime/rt/plain.py, beside the say.plain turn gate that uses it per answer.
+paths = ["os/runtime/**", "site/os/kit/**", "site/fasra.js", "site/home/**", "site/studio/assistant*", "site/studio/home*"]
+# Blocking once a replay batch on main reads clean (phase-1 baseline: 27 hits in 44 turns); until then it reports.
