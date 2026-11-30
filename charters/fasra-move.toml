@@ -25,10 +25,10 @@ blocking = true
 id = "correct.fasra.account-isolation"
 version = 1
 paths = ["site/studio/**", "os/runtime/rt/**"]
-# Blocking once its sensor runs and passes three cases (lead, 2026-11-30): until then it reports, it does not stop work.
+blocking = true
 
 [[gates]]
 id = "correct.fasra.baseline-unchanged"
 version = 1
 paths = ["Caddyfile", "site/studio/legacy/**", "convert/**"]
-# Blocking once its sensor runs and passes three cases (lead, 2026-11-30): until then it reports, it does not stop work.
+blocking = true
