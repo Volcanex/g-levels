@@ -19,7 +19,8 @@ type = "review"
 run = "cd {repo}/os/runtime && .venv/bin/pytest -q tests/test_account_isolation.py"
 rubric = """
 You did not build this.
-1. The run line is the runtime's isolation tests (invented accounts, marker data). Its venv must hold pydantic_monty.
+1. The run line is the runtime's isolation tests (invented accounts, marker data). It needs os/runtime/.venv, made as gabriel from
+   os/runtime/requirements.txt (gitignored): `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`. Without it, record impossible.
 2. On staging, sign in as the proof account and as a second invented account in two browser profiles. Never a real client.
 3. From the second, try to open the first's study, report, chat thread and artifact by their ids (screens, URLs, and asking the assistant).
 4. Every one must answer as a made-up id. Anything else is a catch.
@@ -31,5 +32,10 @@ incident = "Written with the move charter at the owner's request: once Baseline'
 
 [validation]
 date = "2026-11-30"
-sensor = "test_account_isolation.py on gsp-fasra main"
-cases = ["cannot run on h today: os/runtime has no .venv and the system Python lacks pydantic_monty, so collection fails. Not validated."]
+sensor = "tests/test_account_isolation.py on gsp-fasra main, os/runtime/.venv made as gabriel from requirements.txt. Planted cases ran in scratch copies of os/runtime beside a link to the real site/."
+cases = [
+  "original: /data/<ref> stops checking the ref's owner (server.py, `store.owner(ref) != got.key` removed) -> 7 failed, 27 passed, exit 1, among them a member reading a visitor's data and Cara reading org 101 from org 202",
+  "related: chat threads keyed by thread id alone, not by account (server.py thread(), `key = tid`) -> 5 failed, 29 passed, exit 1 (a thread id posted by B, a thread after restart, Cara across orgs)",
+  "clean: main as it is -> 34 passed, exit 0",
+  "not caught, and rightly: Workspace.owns() made to accept any account's ref -> 34 passed. owns() only guards a script's output in gates.py, behind the store's own owner check, so the plant opened no path. The two-account walk on staging is still the reviewer's",
+]

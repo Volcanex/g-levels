@@ -16,15 +16,20 @@ written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
 
 [sensor]
 type = "review"
+# Mechanical half: gsp-fasra os/dev/door (branch door-tools until merged). {repo} is the Baseline checkout under test.
+# CADDY must name the Caddy build production runs. DOOR_SHA is the commit under review, DOOR_KIND root or one.
+run = "CADDY=${CADDY:-} bash ${GSP_FASRA:-/home/gabriel/gsp-fasra}/os/dev/door/door-review.sh {repo} ${DOOR_SHA:-HEAD} ${DOOR_KIND:-root} ${DOOR_BASE:-origin/main}"
+cannot_run_exit = 2
 rubric = """
 You did not build this.
-1. Door review (Caddy): `door-review.sh SHA one|root [BASE]` reads both Caddyfiles from git objects, adapts them with
-   production's Caddy build, compares host by host, then runs the existing and the staging-name rig cases. Annotate
-   routes have their own `route-check.sh CADDYFILE OUT`. On 2026-11-30 both live only in a session scratchpad on h,
-   not in a repo. They should move to baselinelabs under ops/door-review/ with their rig, since they test its Caddyfile.
-2. Baseline's browser tests: tests/playwright in the baselinelabs tree at the change.
-3. Open baselinelabs.ai and markupschema.com on staging names with the change and compare a signed-in page each with main.
-4. met only if every existing host is identical (or named on purpose) and all tests pass.
+1. The run line is door-review.sh: it adapts BASE and SHA with production's Caddy build and compares host by host, runs
+   every existing rig case on both and compares them line by line, then runs the staging names' cases on SHA. Exit 1
+   names a changed host or a case that answers differently. A changed host the change meant to change is attempted,
+   named with the reason. Anything else is a catch.
+2. If the change touches the annotate routes, also run `os/dev/door/route-check.sh CADDYFILE OUT`.
+3. Baseline's own browser tests: tests/playwright in the baselinelabs tree at the change.
+4. Open baselinelabs.ai and markupschema.com on staging names with the change and compare a signed-in page each with main.
+5. met only if every existing host is identical (or named on purpose) and all tests pass.
 """
 
 [origin]
@@ -33,5 +38,10 @@ incident = "Written with the move charter at the owner's request. Baseline stays
 
 [validation]
 date = "2026-11-30"
-sensor = "not run: door-review.sh needs a Caddyfile commit to review and its rig scripts in the scratchpad. Not validated."
-cases = []
+sensor = "os/dev/door/door-review.sh (gsp-fasra branch door-tools) on planted commits in a throwaway clone of baselinelabs, based on its origin/main 177487b74, KIND root. Nothing was committed to Baseline."
+cases = [
+  "original: an existing host's route changed (baselinelabs.ai, redir /bots to /wiki/bots-moved) -> changed: baselinelabs.ai, 18 of 19 identical, exit 1",
+  "related: a header changed on an existing host (baselinelabs.ai /static/* Cache-Control max-age 3600 to 60) -> changed: baselinelabs.ai, exit 1",
+  "clean: a comment line added to the Caddyfile -> 19 of 19 identical, 455 case lines answer as on BASE, staging names clean, exit 0",
+  "found while validating: 32 existing cases already miss on Baseline main (fasmhar.com now redirects to fasra.ai, and some down-mode cases), so the sensor compares with BASE instead of counting misses. Both plants were caught by the host comparison only: no rig case covers /bots or the static cache header",
+]

@@ -31,6 +31,15 @@ You did not build this. There is no mechanical sensor yet: say that in the note.
 date = "2026-11-30"
 incident = "Written with the assistant charter at the owner's request, so Studio's assistant answers from the person's real data: the runtime was built and replayed on a fixture catalogue of invented studies, and moving it to signed-in accounts is where a fixture could leak into a real answer."
 
+[command_sensor_needs]
+# What a command sensor for this gate needs once account mode is installed on staging (2026-11-30). Nothing here is built.
+session = "a signed-in session for the staging proof account, read from a 0600 cookie file named by an env var, never argv or a URL"
+truth = "the account's own numbers read straight from Baseline at run time with BASELINE_KEY_FILE (studies, latest audit per kind, reports), not a stored expected file, so the check follows live data"
+questions = "a short replay set of questions per number kind (visibility score, a finding count, a competitor's share, a keyword rank), each tagged with the Baseline field that answers it"
+sources = "the runtime must return each number it shows with its source ref (study, audit or report id and date) in the turn's result, so the check compares values and sources without reading prose"
+fixtures = "the runtime's fixture markers (its invented studies and .example domains) as a list the check scans every answer and screen for, failing unless an example label sits beside them"
+exit_codes = "0 every number matches and is sourced, 1 a mismatch, an unsourced number or an unlabelled fixture, 2 no session or Baseline unreachable"
+
 [validation]
 date = "2026-11-30"
 sensor = "review rubric only, no command exists. Not validated: it needs the assistant in account mode on staging with the proof account."

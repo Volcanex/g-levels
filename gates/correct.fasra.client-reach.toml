@@ -39,5 +39,6 @@ date = "2026-11-30"
 sensor = "legacy-check.sh with CHECK=os/dev/legacy-links.py on studio-legacy, OUT from a Baseline worktree's compiled output"
 cases = [
   "clean: studio-legacy 91b803a with a Baseline worktree output -> 89 pages, 73 rows, 2560 links, no faults, exit 0",
-  "not yet tried: the original failure (a framed row linking to baselinelabs.ai) and a related one (a link into Studio's /api/). The sensor names both in its docstring, but no planted case was run here",
+  "original: a link to Baseline's own name planted in Studio's index.html (studio-legacy copy) -> 'leaves Studio' faults on home and every section at 1440, exit 1",
+  "related: a link into Studio's /api/ (/api/core/reports/export) planted the same way -> 'leaves through the back' faults on every page, exit 1",
 ]
