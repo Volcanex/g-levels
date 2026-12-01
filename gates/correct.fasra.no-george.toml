@@ -1,0 +1,48 @@
+id = "correct.fasra.no-george"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-assets"
+principle = "A Fasra customer never sees George. George is Baseline's mascot and only Baseline's, and Fasra has no mascot: no pose, picture, alt text or file of him on Fasra's pages or in the Baseline screens Studio shows in its frame."
+guidance = """
+Load g-assets. Nothing under gsp-fasra site/ names or points at George: no file of him, no src, srcset, url() or
+string path to one, no alt text or label naming him. Where Baseline put him, Fasra puts nothing (the Empty part, or
+the text alone) or real product imagery with a manifest entry, never a new mascot or a stand-in figure. GeorgeBot, the
+crawler's name, is a user agent and is allowed.
+Baseline's own pages still draw him. In Studio's legacy frame site/studio/legacy/inside.js hides every picture of him
+and gives back the room he held; a change to the frame, or a new legacy screen in site/studio/screens.js, reruns the
+frame walk. Run `node os/dev/check-no-george.mjs` before every commit to site/, and the walk below before a change to
+the frame, then paste both outputs in the report.
+"""
+pass = "met: check-no-george exits 0, and the frame walk (os/dev/legacy-george.py through legacy-check.sh) exits 0 at 1440 light and 390 dark with every legacy screen it can show shown, and the reviewer, looking at the screenshots of the screens where George was, sees no George and no hole where he was. attempted is not available: one George seen, or one left hole, is a catch."
+remediation = "On Fasra's pages, remove the picture and its file, or replace it with the Empty part or a real-sourced visual recorded in the manifest. In the frame, widen the match in inside.js (file name, alt, class or background) or the room it gives back, never by allowing the line. A line that names George only to keep him out goes in os/dev/no-george-allow.txt with its reason. Taking George out of Baseline's own pages, decks or emails is a Baseline change and goes through door review."
+written_against = { model = "claude-opus-5-5", date = "2026-12-01" }
+
+[sensor]
+# Two halves. `run` is the static half over every file tracked under site/ (exit 1 a catch, 2 cannot run). The frame
+# walk needs Baseline's compiled output, so the reviewer runs it:
+#   OUT=<baselinelabs>/output CHECK=os/dev/legacy-george.py bash os/dev/legacy-check.sh --width 1440 --theme light --shots DIR
+type = "review"
+run = "node {repo}/os/dev/check-no-george.mjs"
+cannot_run_exit = 2
+rubric = """
+You did not build this.
+1. Run `node os/dev/check-no-george.mjs`. Exit 2: record impossible with the reason. Any line printed is a catch.
+2. Compile a copy of Baseline (git archive into a scratch folder, python3 compile.py there; never in Baseline's own tree) and run the frame walk through os/dev/legacy-check.sh with CHECK=os/dev/legacy-george.py at --width 1440 --theme light and again at --width 390 --theme dark, each with --shots. Exit 2: impossible. Any screen in its "on" list is a catch.
+3. Check the walk can still see him: run it once with the frame script from origin/main's parent commit, or on a page you know draws him with inside.js's hide removed, and see it fail. A walk that passes everything proves nothing.
+4. Open the screenshots of the screens Baseline draws him on (heroes, the install and integration pages, the dashboards). A gap the size of a mascot, a hero still padded on one side, an empty tile, or copy squeezed into half the card is a catch.
+5. Never sign in as a client. The stand-in's paid account is the only account the walk uses.
+"""
+
+[origin]
+date = "2026-12-01"
+incident = "Fasra launched with no mascot, but the Baseline screens Studio shows in its legacy frame still drew George on 33 of the 64 screens the walk could show (39 pictures, 7 on markupschema-home alone), and Baseline's decks and emails carry him too. Gabriel asked for 'some kind of process to replace george images'. Nothing checked."
+
+[validation]
+date = "2026-12-01"
+sensor = "gsp-fasra os/dev/check-no-george.mjs and os/dev/legacy-george.py behind the stand-in and legacy-door.py, Baseline f7d3bcc0a compiled in a scratch copy"
+cases = [
+  "original: the frame with origin/main's inside.js (a979cf9), 1440 light -> 39 George pictures on 33 of 64 shown screens, exit 1",
+  "fixed: the frame with george-off's inside.js -> 0 at 1440 light and 390 dark, 64 of 64 shown, exit 0",
+  "clean: the 31 shown screens that never drew him pass both before and after the hide, and a site/ tree with only GeorgeBot text and a plain image -> 0, exit 0; the same check on planted files (src, alt, url(), a script path, a file of him) -> a catch each, exit 1",
+]

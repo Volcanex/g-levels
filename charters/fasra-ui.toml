@@ -64,3 +64,9 @@ id = "correct.fasra.shell-rail"
 version = 2
 paths = ["site/os/ui/shell.js", "site/os/ui/shell.css", "site/studio/**", "os/dev/studio-shell-rail.py"]
 blocking = true
+
+[[gates]]
+id = "correct.fasra.no-george"
+version = 1
+paths = ["site/**", "os/dev/check-no-george.mjs", "os/dev/legacy-george.py", "os/dev/no-george-allow.txt"]
+blocking = true
