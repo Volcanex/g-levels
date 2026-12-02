@@ -16,7 +16,7 @@ written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
 
 [sensor]
 type = "review"
-run = "cd {repo}/os/runtime && .venv/bin/pytest -q tests/test_account_isolation.py"
+run = "cd {repo}/os/runtime && .venv/bin/pytest -q tests/test_account_isolation.py && .venv/bin/pytest -q tests/test_org_isolation.py"
 rubric = """
 You did not build this.
 1. The run line is the runtime's isolation tests (invented accounts, marker data). It needs os/runtime/.venv, made as gabriel from
@@ -37,5 +37,6 @@ cases = [
   "original: /data/<ref> stops checking the ref's owner (server.py, `store.owner(ref) != got.key` removed) -> 7 failed, 27 passed, exit 1, among them a member reading a visitor's data and Cara reading org 101 from org 202",
   "related: chat threads keyed by thread id alone, not by account (server.py thread(), `key = tid`) -> 5 failed, 29 passed, exit 1 (a thread id posted by B, a thread after restart, Cara across orgs)",
   "clean: main as it is -> 34 passed, exit 0",
+  "org (2026-12-02, gsp-fasra screens-probe 5d13cee): tests/test_org_isolation.py, a member of both orgs and a one-org member acting in 101 call every workspace function with org 202's ids and made-up ids. Clean -> 42 passed. Planted: the runtime's Baseline calls send X-Org-Id 202 when acting in 101 (account.py) -> 39 failed, exit 1",
   "not caught, and rightly: Workspace.owns() made to accept any account's ref -> 34 passed. owns() only guards a script's output in gates.py, behind the store's own owner check, so the plant opened no path. The two-account walk on staging is still the reviewer's",
 ]
