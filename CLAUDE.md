@@ -41,6 +41,10 @@ produce. The theory is in Volcanex/g-research
   repo's own g-design package whose language extends a house system, and counts the fonts and
   colours it lists as that system's own. That is how Fasra's Young Serif passes while any face
   the package does not declare still blocks. A package extending an unknown system is impossible.
+- `glevels/fasraapart.py`: the sensor for `correct.fasra.apart-from-studio`. Reads gsp-fasra's tracked site/ and os/
+  files (or a commit with `--rev`) and catches imports of gstudio, g-studio paths, G-Studio and h2 hosts, `/gs/` API
+  paths, GS_ variables and a VENDOR.json naming Volcanex/g-studio. Prose (Markdown, comments, docstrings) is skipped,
+  and os/dev/apart-allow.txt in the repo lists absence tests. Advisory on fasra-site until door-2 and the cutover.
 - `glevels/glyphs.py`: the sensor for `correct.copy.house-glyphs`, and with `--text` the reader text
   `correct.copy.voice` hands to ganti. HTML and SVG lose style, script and tags. A script keeps only the
   text of its strings and template literals, at their own line numbers: comments, statements and `${}`

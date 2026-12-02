@@ -21,3 +21,10 @@ paths = ["site/**/*.html", "site/**/*.js"]
 id = "correct.copy.house-glyphs"
 version = 1
 paths = ["site/**/*.html", "site/**/*.js"]
+
+[[gates]]
+# Advisory until cutover: it flips to blocking once door-2 (no /gs) and the hosting cutover to b have both landed.
+id = "correct.fasra.apart-from-studio"
+version = 1
+paths = ["site/**", "os/**"]
+blocking = false
