@@ -15,7 +15,8 @@ folder are one flow: they share the old screen's endpoints and the new view's so
 Refused, exit 2: a file that does not parse or lacks a field, a duplicate id, met with no evidence, met with no view
 to check it against, waived with no waived_by, reason and review date, a decision other than convert with no reason.
 Catches, exit 1: a capability still missing, a capability marked met whose endpoint the view's source never names,
-and a path under /api/ in the view's source that no capability of the flow names and no added line explains.
+and a path under /api/ in the view's source that no capability of the flow names and no added line explains. A path inside a
+URL with a scheme (https://host/api/...) is another site's, not a call, and is skipped. A bare path counts, comments too.
 Call registries: a file named calls.js or calls.json lists calls by name ({name, method, path, ...}). It is read as a
 registry, never as source, so its paths count only for the names the flow's other view files use ('stats.list').
 The registries read are any the view lists, any in the folder of a view file or a folder above it up to the repo,
@@ -38,6 +39,7 @@ DECISIONS = ("convert", "stays", "retire")
 ENDPOINT = re.compile(r"/api/[^\s;,?\"'`)]*")
 TEMPLATE = re.compile(r"\$\{[^}]*\}")
 SOURCE_PATH = re.compile(r"/api/[A-Za-z0-9_\-./{}]*")
+URL = re.compile(r"""[A-Za-z][A-Za-z0-9+.\-]*://[^\s'"`<>()]*""")
 SOURCE_TYPES = (".js", ".mjs", ".jsx", ".ts", ".tsx", ".html")
 REGISTRY_NAMES = ("calls.js", "calls.json")
 CALL_NAME = re.compile(r"""['"`]([a-z0-9_]+(?:\.[a-z0-9_]+)+)['"`]""")
@@ -134,7 +136,7 @@ def read_page(path, refusals):
 def source_paths(files):
     found = {}
     for f in files:
-        text = TEMPLATE.sub("{}", f.read_text(errors="replace"))
+        text = URL.sub(" ", TEMPLATE.sub("{}", f.read_text(errors="replace")))
         for m in SOURCE_PATH.finditer(text):
             raw = m.group(0)
             found.setdefault((tuple(segments(raw)), raw.endswith("/")), f.name)

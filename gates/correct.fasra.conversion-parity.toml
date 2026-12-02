@@ -1,5 +1,5 @@
 id = "correct.fasra.conversion-parity"
-version = 2
+version = 3
 kind = "correcting"
 trigger = "every-run"
 skill = "fasra-convert"
@@ -59,4 +59,5 @@ cases = [
   "v2 original (2026-12-02): ten admin flows whose view lists a shared calls.js or calls.json saw every other flow's endpoints as their own calls, and three flows that use names never named their endpoints -> 818 blocking lines, 76 of them honest. Reading registries by the names each flow uses -> 84 blocking: the 76 missing rows and 8 calls the old screens never made",
   "v2 related: a screen uses a registry name whose endpoint the old screen never called -> a catch naming the file and the call name, exit 1",
   "v2 related: a row marked met whose endpoint sits in the registry but no view file uses its name -> never names, exit 1",
+  "v3 related: documentation links (https://host/api/...) in a lifted screen read as calls the old screen never made -> a path inside a URL with a scheme is skipped, a bare path in a comment still counts",
 ]

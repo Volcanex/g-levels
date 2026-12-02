@@ -205,3 +205,13 @@ def test_a_registry_imported_by_another_is_read_and_its_comments_are_not_source(
     code, out = run(repo, {"start": page(caps, view=["views/start"])}, USES, capsys)
     assert code == 0, out
     assert "never/read" not in out
+
+
+def test_a_path_inside_another_sites_url_is_not_a_call_but_a_bare_one_is(repo, capsys):
+    caps = [cap("start.01", endpoint="GET /api/geo/onboarding/status", **MET),
+            cap("start.02", endpoint="GET /api/geo/reports/{id}/full", **MET)]
+    source = SOURCE + "const docs = ['https://developers.example.com/ads/api/docs/targeting/criteria', `https://${host}/api/x/y`]\n"
+    code, out = run(repo, {"start": page(caps, view=["views/start"])}, source, capsys)
+    assert code == 0, out
+    code, out = run(repo, {"start": page(caps, view=["views/start"])}, source + "// mirrors geo/api/supergraph.py\n", capsys)
+    assert code == 1 and "view.js calls /api/supergraph.py, which the old screen never called" in out
