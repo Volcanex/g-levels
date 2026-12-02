@@ -12,6 +12,8 @@ principles = [
 # Scope: the bridge, the screens on it and the parity file. The g-studio gates (security,
 # look, motion, data truth, option tree, runtime clean) still apply through extends.
 
+retired = { date = "2026-12-02", by = "f-system orchestrator on the Fasra lead's GO (F-system direction, Gabriel 2026-12-02)", replaced_by = "correct.fasra.conversion-parity", reason = "G-Studio's Baseline bridge and its screens were removed (g-studio retire-bridge). Fasra admin on b (gsp-fasra, studio.fasra.ai/admin) replaced them, and G-Studio keeps only a tile and health for Fasra. Each old admin page's move is now held by gsp-fasra's conversion gate." }
+
 [[gates]]
 id = "correct.admin.replacement-parity"
 version = 1

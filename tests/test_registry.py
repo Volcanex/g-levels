@@ -144,3 +144,25 @@ def test_lint_refuses_tied_charters_that_pin_the_same_gate():
     charters = {"a": {"id": "a", "repos": ["r"], "gates": [pin]}, "b": {"id": "b", "repos": ["r"], "gates": [pin]}}
     problems, _ = registry.lint(GATES, charters)
     assert any("a and b both name r" in p and gid in p for p in problems)
+
+
+def test_retired_charter_and_gates_never_fire_or_read_silent():
+    # fasra-admin and its two gates were retired 2026-12-02 with G-Studio's bridge.
+    assert "fasra-admin" not in CHARTERS and "fasra-admin" in registry.load_charters(retired=True)
+    cid, scoped = registry.in_scope(Path("/x/g-studio"), "web/src/screens/site/screens.js", CHARTERS)
+    ids = {e["id"] for e in scoped}
+    assert cid != "fasra-admin"
+    assert not ids & {"correct.admin.replacement-parity", "correct.admin.declared-rail"}
+    problems, warnings = registry.lint(GATES, CHARTERS, retired=registry.load_charters(retired=True))
+    assert problems == [] and not any("correct.admin." in w for w in warnings)
+
+
+def test_lint_holds_retired_entries_to_their_record():
+    gate = dict(GATES["correct.admin.declared-rail"], retired={"date": "2026-12-02", "reason": "x", "by": "y",
+                                                                  "replaced_by": "correct.no.such"})
+    live = {"c": {"id": "c", "repos": ["*"], "gates": [{"id": "correct.admin.declared-rail", "version": gate["version"]}]}}
+    problems, _ = registry.lint({"correct.admin.declared-rail": gate}, live,
+                                retired={"old": {"id": "old", "retired": {"reason": "x"}}})
+    assert any("not a gate" in p for p in problems)
+    assert any("a live charter still pins it" in p for p in problems)
+    assert any("charter old: retired is missing date" in p for p in problems)

@@ -1,5 +1,6 @@
 id = "correct.admin.declared-rail"
 version = 1
+retired = { date = "2026-12-02", by = "f-system orchestrator on the Fasra lead's GO (F-system direction, Gabriel 2026-12-02)", replaced_by = "correct.fasra.conversion-parity", reason = "It checked the Fasra project's rail in G-Studio (agents/fasra-parity/rail.json against the bridge screen registry), and that rail is gone. G-Studio shows Fasra as one tile, and Fasra admin's own rail is held by gsp-fasra's gates, with correct.fasra.conversion-parity for what each place replaces." }
 kind = "correcting"
 trigger = "every-run"
 skill = "g-navigation"

@@ -122,6 +122,12 @@ produce. The theory is in Volcanex/g-research
 - `glevels/contentpiece.py`: the sensor for `correct.content.recipe-recorded`, checking each content-lab piece
   (`~/content-lab/pieces/<id>/`) against the lab's CONTRACT.md. The `content` charter scopes that lab by `dirs` and holds
   a `[[proposed_exceptions]]` block, which lint and scope resolution ignore until Gabriel approves it into `[[exceptions]]`.
+- Retiring a charter or gate: add `retired = { date, by, reason, replaced_by }` (`replaced_by` a gate id or
+  "none"), never delete the file. Scope, status and briefs skip it, and lint holds it to that record and refuses a live
+  charter pinning a retired gate. First use: fasra-admin and its two gates (2026-12-02, the G-Studio bridge left).
+- Retiring a charter or gate: add `retired = { date, by, reason, replaced_by }` (`replaced_by` a gate id or
+  "none"), never delete the file. Scope, status and briefs skip it, and lint holds it to that record and refuses a live
+  charter pinning a retired gate. First use: fasra-admin and its two gates (2026-12-02, the G-Studio bridge left).
 - The `g-content` charter is the G-System's own recipe library (`/home/gabriel/g-content`), separate from the
   Baseline content lab above. Its provenance sensor lives in that checkout (`bin/g-content check --sensor`), and
   its judge records every pinned gate against the piece folder, `library/<recipe>/<piece-id>`.

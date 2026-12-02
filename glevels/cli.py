@@ -389,7 +389,7 @@ def cmd_map(a):
 
 
 def cmd_lint(a):
-    problems, warnings = registry.lint(registry.load_gates(), registry.load_charters())
+    problems, warnings = registry.lint(registry.load_gates(), registry.load_charters(), retired=registry.load_charters(retired=True))
     for w in warnings:
         print("warn:", w)
     for p in problems:

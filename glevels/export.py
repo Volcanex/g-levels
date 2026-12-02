@@ -49,7 +49,7 @@ def registry_view():
             "id": gid, "kind": g.get("kind"), "prefix": kind, "domain": domain, "name": name,
             "version": g.get("version"), "trigger": g.get("trigger", "every-run"),
             "sensor": g.get("sensor", {}).get("type"), "skill": g.get("skill"),
-            "principle": g.get("principle", ""),
+            "principle": g.get("principle", ""), "retired": g.get("retired"),
         })
     out_charters, links = [], []
     for cid, c in sorted(charters.items()):
@@ -75,7 +75,7 @@ def registry_view():
                               "exceptions": [{"repo": x.get("repo", "*"), "reason": x.get("reason", ""),
                                               "review": str(x.get("review", "")),
                                               "approved_by": x.get("approved_by", "")}]})
-    problems, warnings = registry.lint(gates, charters)
+    problems, warnings = registry.lint(gates, charters, retired=registry.load_charters(retired=True))
     return {"gates": out_gates, "charters": out_charters, "links": links,
             "lint": {"problems": problems, "warnings": warnings}}
 

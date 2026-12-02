@@ -1,5 +1,6 @@
 id = "correct.admin.replacement-parity"
 version = 1
+retired = { date = "2026-12-02", by = "f-system orchestrator on the Fasra lead's GO (F-system direction, Gabriel 2026-12-02)", replaced_by = "correct.fasra.conversion-parity", reason = "It measured G-Studio's bridge screens against the old Baseline admin pages, and those screens are gone. The same promise, nothing the old page did is lost, is held for Fasra admin by correct.fasra.conversion-parity." }
 kind = "correcting"
 trigger = "every-run"
 skill = "g-product"

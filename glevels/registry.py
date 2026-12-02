@@ -15,6 +15,10 @@ KINDS = ("correcting", "design")
 TRIGGERS = ("every-run", "milestone", "on-demand")
 SENSORS = {"command": "run", "review": "rubric", "hook": "hook"}
 DESIGN_FIELDS = {"generators", "judge", "saturation", "probe", "budget"}
+# A retired gate or charter keeps its file as the record of what it held and why it went. A retired
+# charter is not loaded, so nothing it pinned fires or reads as silent. A retired gate names its date,
+# the reason, the gate that took its place (or "none") and who decided.
+RETIRED_FIELDS = ("date", "reason", "replaced_by", "by")
 SKILLS = Path(os.environ.get("GLEVELS_SKILLS", Path.home() / ".agents" / "skills"))
 # The universal half of every sensor. Structure is strict, judgement stays fuzzy, and this
 # question is the one judgement every gate shares.
@@ -35,8 +39,21 @@ def load_gates(root=ROOT):
     return gates
 
 
-def load_charters(root=ROOT):
-    return {c["id"]: c for c in (tomllib.loads(p.read_text()) for p in sorted((root / "charters").glob("*.toml")))}
+def load_charters(root=ROOT, retired=False):
+    """The live charters, or with retired=True the retired ones only."""
+    return {c["id"]: c for c in (tomllib.loads(p.read_text()) for p in sorted((root / "charters").glob("*.toml")))
+            if bool(c.get("retired")) == retired}
+
+
+def retired_problems(entry, label, gates):
+    """What a retired gate or charter is missing: every RETIRED_FIELDS entry, and a replacement that exists."""
+    r = entry.get("retired")
+    if not isinstance(r, dict):
+        return [f"{label}: retired must be a table with {', '.join(RETIRED_FIELDS)}"]
+    out = [f"{label}: retired is missing {f}" for f in RETIRED_FIELDS if not r.get(f)]
+    if r.get("replaced_by") and r["replaced_by"] != "none" and r["replaced_by"] not in gates:
+        out.append(f"{label}: retired names replacement {r['replaced_by']}, which is not a gate")
+    return out
 
 
 def repo_of(path, charters=None):
@@ -180,7 +197,8 @@ def in_scope(repo, rel, charters):
     return cid, scoped
 
 
-def lint(gates, charters, today=None):
+def lint(gates, charters, today=None, retired=None):
+    """Problems and warnings. retired: the retired charters (load_charters(retired=True)), checked for their record."""
     today = today or datetime.date.today().isoformat()
     problems, warnings = [], []
     for gid, g in gates.items():
@@ -207,9 +225,15 @@ def lint(gates, charters, today=None):
         if "skill" in g and SKILLS.is_dir() and not (SKILLS / g["skill"] / "SKILL.md").exists():
             problems.append(f"gate {gid}: skill {g['skill']} not found in {SKILLS}")
     pinned = {e["id"] for c in charters.values() for e in c.get("gates", [])}
-    for gid in gates:
-        if gid not in pinned and gates[gid].get("kind") != "design":
+    for gid, g in gates.items():
+        if "retired" in g:
+            problems += retired_problems(g, f"gate {gid}", gates)
+            if gid in pinned:
+                problems.append(f"gate {gid}: retired, but a live charter still pins it")
+        elif gid not in pinned and g.get("kind") != "design":
             warnings.append(f"gate {gid}: no charter pins it, so it never fires")
+    for cid, c in (retired or {}).items():
+        problems += retired_problems(c, f"charter {cid}", gates)
     for name in sorted({n for c in charters.values() for n in c.get("repos", []) if n != "*"}):
         tied = charters_for(name, charters)
         for a, b in ((a, b) for i, a in enumerate(tied) for b in tied[i + 1:]):
