@@ -151,3 +151,57 @@ def test_broken_files_are_refused(repo, capsys):
 def test_no_parity_files_cannot_run(tmp_path, capsys):
     assert conversion.main([str(tmp_path)]) == 2
     assert "impossible: no parity files found" in capsys.readouterr().out
+
+
+def registry(repo, folder, entries, js=False):
+    (repo / folder).mkdir(parents=True, exist_ok=True)
+    if js:
+        rows = "\n".join(f"  {{name: '{n}', method: 'GET', path: '{p}', access: 'read', spends: null, needs: null}}," for n, p in entries)
+        (repo / folder / "calls.js").write_text(f"// GET /api/core/never/read writes nothing\nexport const CALLS = [\n{rows}\n]\n")
+    else:
+        rows = [{"name": n, "method": "GET", "path": p, "access": "read", "spends": None, "needs": None} for n, p in entries]
+        (repo / folder / "calls.json").write_text(json.dumps(rows))
+
+
+SHARED = [("onboarding.status", "/api/geo/onboarding/status"), ("reports.full", "/api/geo/reports/{report_id}/full"),
+          ("users.list", "/api/core/admin/users"), ("billing.subs", "/api/core/admin/subscriptions")]
+USES = "core.call('onboarding.status')\ncore.call('reports.full', {params: {report_id: id}})\n"
+
+
+def test_a_shared_registry_counts_only_the_names_the_flow_uses(repo, capsys):
+    registry(repo, "views", SHARED)
+    caps = [cap("start.01", endpoint="GET /api/geo/onboarding/status", **MET),
+            cap("start.02", endpoint="GET /api/geo/reports/{id}/full", **MET)]
+    code, out = run(repo, {"start": page(caps, view=["views/start", "views/calls.json"])}, USES, capsys)
+    assert code == 0, out
+    code, out = run(repo, {"start": page(caps, view=["views/start"])}, USES, capsys)
+    assert code == 0, out
+
+
+def test_a_used_name_the_old_screen_never_called_is_a_catch(repo, capsys):
+    registry(repo, "views", SHARED)
+    caps = [cap("start.01", endpoint="GET /api/geo/onboarding/status", **MET),
+            cap("start.02", endpoint="GET /api/geo/reports/{id}/full", **MET)]
+    code, out = run(repo, {"start": page(caps, view=["views/start"])}, USES + "core.call('users.list')\n", capsys)
+    assert code == 1
+    assert "view.js (users.list) calls /api/core/admin/users, which the old screen never called" in out
+
+
+def test_a_registered_endpoint_the_flow_never_names_is_not_met(repo, capsys):
+    registry(repo, "views", SHARED)
+    caps = [cap("start.01", endpoint="GET /api/geo/onboarding/status", **MET),
+            cap("start.02", endpoint="GET /api/geo/reports/{id}/full", **MET),
+            cap("start.03", endpoint="GET /api/core/admin/subscriptions", **MET)]
+    code, out = run(repo, {"start": page(caps, view=["views/start", "views/calls.json"])}, USES, capsys)
+    assert code == 1
+    assert "never names /api/core/admin/subscriptions: start.03" in out
+
+
+def test_a_registry_imported_by_another_is_read_and_its_comments_are_not_source(repo, capsys):
+    registry(repo, "core", SHARED, js=True)
+    (repo / "views/calls.js").write_text("import {addCalls} from '../core/calls.js'\n")
+    caps = [cap("start.01", endpoint="GET /api/geo/onboarding/status", **MET),
+            cap("start.02", endpoint="GET /api/geo/reports/{id}/full", **MET)]
+    code, out = run(repo, {"start": page(caps, view=["views/start"])}, USES, capsys)
+    assert code == 0, out
+    assert "never/read" not in out

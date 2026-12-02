@@ -11,7 +11,7 @@ principles = [
 
 [[gates]]
 id = "correct.fasra.conversion-parity"
-version = 1
+version = 2
 paths = ["convert/**", "site/studio/**"]
 blocking = true
 

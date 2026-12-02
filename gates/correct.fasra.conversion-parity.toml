@@ -1,5 +1,5 @@
 id = "correct.fasra.conversion-parity"
-version = 1
+version = 2
 kind = "correcting"
 trigger = "every-run"
 skill = "fasra-convert"
@@ -13,6 +13,10 @@ Preact on Fasra's parts and tokens. Keep what the old screen does well: its orde
 shows while something runs, its wording and timings. A chart stays a chart and a drill-down
 opens the same detail. The view calls only the endpoints the old screen calls, at the same
 moments. A call the old screen never made goes in the parity file's `added` list with a reason.
+A call registry (calls.js or calls.json, entries of name, method and path) counts only for the
+names the flow's own view files use. A shared registry in the view adds nothing by itself. If a
+helper outside the flow makes the call (core/study.js calling studies.list), list that helper in
+`view`, or the row stays unmet.
 Set a capability to `met` only after seeing it work in the walk, with evidence naming the
 component and what you saw, and name the view's source in the file's `view` list. Only the
 owner can waive a line, so never write `waived` yourself: leave it `missing` and say why in
@@ -52,4 +56,7 @@ cases = [
   "related: every row met, but the view fetches /api/core/auth/me, which the old screen never called -> a catch, exit 1. The same call listed under added with a reason -> exit 0, shown to the reviewer",
   "related: a row marked met whose endpoint the view's source never names -> a catch, exit 1",
   "clean: a flow of three rows, all met with evidence, the view naming the same endpoints -> 3 of 3 met, exit 0",
+  "v2 original (2026-12-02): ten admin flows whose view lists a shared calls.js or calls.json saw every other flow's endpoints as their own calls, and three flows that use names never named their endpoints -> 818 blocking lines, 76 of them honest. Reading registries by the names each flow uses -> 84 blocking: the 76 missing rows and 8 calls the old screens never made",
+  "v2 related: a screen uses a registry name whose endpoint the old screen never called -> a catch naming the file and the call name, exit 1",
+  "v2 related: a row marked met whose endpoint sits in the registry but no view file uses its name -> never names, exit 1",
 ]

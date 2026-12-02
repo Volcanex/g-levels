@@ -16,6 +16,10 @@ Refused, exit 2: a file that does not parse or lacks a field, a duplicate id, me
 to check it against, waived with no waived_by, reason and review date, a decision other than convert with no reason.
 Catches, exit 1: a capability still missing, a capability marked met whose endpoint the view's source never names,
 and a path under /api/ in the view's source that no capability of the flow names and no added line explains.
+Call registries: a file named calls.js or calls.json lists calls by name ({name, method, path, ...}). It is read as a
+registry, never as source, so its paths count only for the names the flow's other view files use ('stats.list').
+The registries read are any the view lists, any in the folder of a view file or a folder above it up to the repo,
+the calls.js files those import, and the calls.json beside each.
 Leads under "for the reviewer", never blocking: capabilities that write or spend, added endpoints, waived lines, and
 paths the source builds from a prefix, which need reading by hand.
 Exit 0: nothing missing and the calls agree.
@@ -35,6 +39,11 @@ ENDPOINT = re.compile(r"/api/[^\s;,?\"'`)]*")
 TEMPLATE = re.compile(r"\$\{[^}]*\}")
 SOURCE_PATH = re.compile(r"/api/[A-Za-z0-9_\-./{}]*")
 SOURCE_TYPES = (".js", ".mjs", ".jsx", ".ts", ".tsx", ".html")
+REGISTRY_NAMES = ("calls.js", "calls.json")
+CALL_NAME = re.compile(r"""['"`]([a-z0-9_]+(?:\.[a-z0-9_]+)+)['"`]""")
+JS_NAME = re.compile(r"""\bname\s*:\s*['"`]([^'"`]+)['"`]""")
+JS_PATH = re.compile(r"""\bpath\s*:\s*['"`]([^'"`]+)['"`]""")
+JS_IMPORT = re.compile(r"""(?:\bfrom|\bimport)\s*['"]([^'"]*/calls\.js)['"]""")
 
 
 def segments(path):
@@ -132,6 +141,60 @@ def source_paths(files):
     return found
 
 
+def registry_entries(path):
+    text = path.read_text(errors="replace")
+    if path.suffix == ".json":
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return {}
+        rows = [(e.get("name"), e.get("path")) for e in data if isinstance(e, dict)] if isinstance(data, list) else []
+    else:
+        names = list(JS_NAME.finditer(text))
+        ends = [m.start() for m in names[1:]] + [len(text)]
+        rows = [(m.group(1), (JS_PATH.search(text, m.end(), end) or [None, None])[1]) for m, end in zip(names, ends)]
+    return {n: p for n, p in rows if isinstance(n, str) and isinstance(p, str) and p.startswith("/api/")}
+
+
+def registries(files, root):
+    stop = root.resolve() if root else None
+    queue = []
+    for f in files:
+        f = f.resolve()
+        if f.name in REGISTRY_NAMES:
+            queue.append(f)
+        folders = [f.parent]
+        if stop and stop in f.parents:
+            folders = [d for d in f.parents if d == stop or stop in d.parents]
+        queue += [d / n for d in folders for n in REGISTRY_NAMES]
+    found = []
+    while queue:
+        p = queue.pop(0).resolve()
+        if p in found or not p.is_file():
+            continue
+        found.append(p)
+        queue.append(p.with_name("calls.json"))
+        if p.suffix == ".js":
+            queue += [p.parent / imp for imp in JS_IMPORT.findall(p.read_text(errors="replace"))]
+    return found
+
+
+def registry_calls(files, root):
+    entries = {}
+    for r in registries(files, root):
+        for name, path in registry_entries(r).items():
+            entries.setdefault(name, path)
+    found = {}
+    for f in files:
+        if f.name in REGISTRY_NAMES:
+            continue
+        for name in CALL_NAME.findall(f.read_text(errors="replace")):
+            if name in entries:
+                path = TEMPLATE.sub("{}", entries[name])
+                found.setdefault((tuple(segments(path)), path.endswith("/")), f"{f.name} ({name})")
+    return found
+
+
 def source_files(root, names):
     files, absent = [], []
     for name in names:
@@ -165,7 +228,9 @@ def check_flow(folder, paths, root, extra_src, refusals):
     has_met = any(c.get("status") == "met" for _, page in counted for c in page["capabilities"] if isinstance(c, dict))
     if has_met and not files:
         refusals.append(f"{folder}: capabilities are marked met but no view source is named to check them against")
-    called = source_paths(files)
+    called = source_paths([f for f in files if f.name not in REGISTRY_NAMES])
+    for key, where in registry_calls(files, root).items():
+        called.setdefault(key, where)
     catches, leads, rows = [], [], []
     for path, page in counted:
         caps = [c for c in page["capabilities"] if isinstance(c, dict)]
