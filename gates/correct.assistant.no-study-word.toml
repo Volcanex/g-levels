@@ -1,0 +1,33 @@
+id = "correct.assistant.no-study-word"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "An ordinary member (5 or fewer studies, not staff) never reads study or studies in a say, a step line or a card: it is their site."
+guidance = """
+Say the site or brand name, your site, your clients. Study stays an internal id and a staff word.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
+"""
+pass = "met: sensors.py --gate study_word reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Take study out of the prompt's member wording, step labels and card text; use the site name. Never edit the sensor, cases or fixtures to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate study_word ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-03"
+incident = "Gabriel 3 Dec 2026: an ordinary member never sees the word study. Every stored eval run has it, 1 to 10 of 16 cases (step lines like 'Reading your studies', and 'not one of your studies')."
+
+[validation]
+date = "2026-12-03"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl prod-study-word ('your Kettle & Fern study', the help reply on sha A) -> caught",
+  "related: fixtures/related.jsonl rel-study-word (a step line 'Latest audit scores for a study', B2.1 Sonnet free-member) -> caught",
+  "clean: fixtures/clean.jsonl clean-study-word (two studies on one site, answered by name with no study word) -> met",
+]

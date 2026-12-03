@@ -1,0 +1,34 @@
+id = "correct.assistant.no-study-ask"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "The chat never asks which study or site when the member has one site or has named it: it looks across their studies itself."
+guidance = """
+Two studies on one domain are one site to the member. Read every study, answer from the one with results, and name
+the site. Asking which client is fine only for an account with several sites when none was named.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
+"""
+pass = "met: sensors.py --gate study_ask reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Resolve the site in code from the member's studies (domain first, then name) before the model answers. Never edit the sensor, cases or fixtures to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate study_ask ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-03"
+incident = "Gabriel 3 Dec 2026: the chat looks across a member's studies itself and never asks which one."
+
+[validation]
+date = "2026-12-03"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl prod-study-ask (two studies on wrenpottery.example, asks which one) -> caught",
+  "related: fixtures/related.jsonl rel-study-ask (one site, named in the ask, still asks which site) -> caught",
+  "clean: fixtures/clean.jsonl clean-study (an agency with three sites, none named, asks which client) -> met",
+]
