@@ -1,14 +1,15 @@
 id = "correct.assistant.orbs-in-graphs-only"
-version = 1
+version = 2
 kind = "correcting"
 trigger = "milestone"
 skill = "g-product"
-principle = "Orbs are drawn only in a node-based force graph. No card outside the graph shows an orb: no kind column in a list, no kind on a record card's head, no linked-record chips."
+principle = "Orbs are drawn only in a node-based force graph. No card outside the graph shows an orb. What counts is what the card renderer (site/os/kit/components.js) actually draws: a kind column, a record kind or linked-record chips fail only while the renderer puts an orb there."
 guidance = """
 Leave kind out of list columns and record cards unless the card is the graph. If a kind matters, say it in words in a column of its own text.
 The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
 stand-in), sensors.py (this sensor), rubric.md (the judge). Run it on the turn models in play and point
-GLEVELS_CHATEVAL at the runs.jsonl files.
+GLEVELS_CHATEVAL at the runs.jsonl files. GLEVELS_RENDERER (default origin/main) is the git ref or file of components.js
+the sensor reads to learn where orbs are drawn.
 """
 pass = "met: sensors.py --gate orbs reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
 remediation = "Drop the kind column or the record kind from the card the turn writes, in the prompt and in code that checks cards. If the kit draws orbs outside the graph by default, that is chat-face's fix in site/os/kit. Never edit cases.py, the sensor or its thresholds to pass: that is a catch."
