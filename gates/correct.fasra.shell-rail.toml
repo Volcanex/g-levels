@@ -24,8 +24,9 @@ touching the rail, the dock or the top bar. What the owner has ruled on, each me
   two owner exceptions to "nothing fades in" (site/os/ui/CLAUDE.md), so it stays this small.
 - The places (3 Dec, live since release 13). The rail reads Home, Findings, Supergraph, then Audits, Schema, Data
   Lake, What to try next and Your site, with Account at the foot. Each opens at its plain address: /supergraph,
-  /audits, /schema, /lake, /engine, /roots. Audits opens on its Overview, then "Reports and scans". The Supergraph is
-  a place of its own, never nested. On the Schema door Schema moves up to follow Home and the rest keep their order.
+  /audits, /schema, /lake, /engine, /roots. Audits opens on its Overview, then "Reports and scans" (what follows those
+  two is not frozen). Home is the dashboard, so Dashboard is no place of its own. The Supergraph is a place of its own,
+  never nested. On the Schema door Schema moves up to follow Home and the rest keep their order.
   Only these places and their order are judged. No product name (Baseline, MarkupSchema) names a place or an address.
 Set all of it in the shell's own files and the design language, never in a screen. Under 721px the rail is the dock
 and none of the rest rules apply.
