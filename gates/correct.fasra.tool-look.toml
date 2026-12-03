@@ -12,8 +12,8 @@ border, shadow, height or font to look right has found a gap in the language, an
   for overlays.
 - The lit rim is a brand touch for small parts (today the primary button and the account avatar, through --rim-edge). Nothing that covers more than
   20,000 square px carries one, or any other bright inset edge.
-- No text wears the brand serif. Headings take the tool sans through PageHead, ReportHead and HeroBand as shipped.
-  The wordmark keeps its own face.
+- No text wears the brand serif apart from the wordmark and the page title, the PageHead h1, which takes it from the
+  face's --title-font (owner, 3 Dec 2026). ReportHead, HeroBand, panel heads, labels and numbers take the tool sans.
 - The rail, top bar and dock use icons, never orbs. Every rail link has an icon (the shell's SCREEN_ICONS).
 - Page, card and well are three tones. A card never sits on its own tone, and a boxed thing inside a card sits on
   the well tone. The rail and the top bar share one ground.
