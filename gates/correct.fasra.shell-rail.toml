@@ -1,5 +1,5 @@
 id = "correct.fasra.shell-rail"
-version = 2
+version = 3
 kind = "correcting"
 trigger = "every-run"
 skill = "g-navigation"
@@ -22,17 +22,22 @@ touching the rail, the dock or the top bar. What the owner has ruled on, each me
   on a top-left curve of 8px or more.
 - The current place's icon is the fill weight, and becoming current cross-fades it inside 200ms. This is one of the
   two owner exceptions to "nothing fades in" (site/os/ui/CLAUDE.md), so it stays this small.
+- The places (3 Dec, live since release 13). The rail reads Home, Findings, Supergraph, then Audits, Schema, Data
+  Lake, What to try next and Your site, with Account at the foot. Each opens at its plain address: /supergraph,
+  /audits, /schema, /lake, /engine, /roots. Audits opens on its Overview, then "Reports and scans". The Supergraph is
+  a place of its own, never nested. On the Schema door Schema moves up to follow Home and the rest keep their order.
+  Only these places and their order are judged. No product name (Baseline, MarkupSchema) names a place or an address.
 Set all of it in the shell's own files and the design language, never in a screen. Under 721px the rail is the dock
 and none of the rest rules apply.
 Run `python3 os/dev/studio-shell-rail.py` (through the lane on h). It starts the stand-in itself. `--only` runs one
 part, `--inject CSS` shows a part catching a fault.
 """
 pass = "met: studio-shell-rail exits 0 on the commit that ships and a reviewer who did not build the change has opened the shut, peeked and kept shots at full size in both themes. attempted: exit 0 with shots nobody has opened. There is no met with a failed check."
-remediation = "Each FAIL line names the part (rest, ink, caret, pin, join, fill), the theme and width, and what it measured. A label painted while shut: fix the row's clip in shell.css, never hide the text another way. A ground on the caret or the pin: remove it there, the row carries the hover. A rule or a square corner at the join: the rail and the top bar take one ground and the page keeps its radius. A rail that rests open or peeks on a crossing pointer: the fix is in shell.js (what is stored, and the rest timer), never a longer delay alone. A page found under the open rail: the shell's grid column widens on peek exactly as it does when kept (shell.css), never a positioned pane laid over the page. A snapped icon: restore the opacity transition on the icon pair. Never change the sensor's numbers to pass. A number is the owner's ruling and changes only on his word."
+remediation = "Each FAIL line names the part (rest, ink, caret, pin, join, fill, mode, place), the theme and width, and what it measured. A label painted while shut: fix the row's clip in shell.css, never hide the text another way. A ground on the caret or the pin: remove it there, the row carries the hover. A rule or a square corner at the join: the rail and the top bar take one ground and the page keeps its radius. A rail that rests open or peeks on a crossing pointer: the fix is in shell.js (what is stored, and the rest timer), never a longer delay alone. A page found under the open rail: the shell's grid column widens on peek exactly as it does when kept (shell.css), never a positioned pane laid over the page. A snapped icon: restore the opacity transition on the icon pair. A place out of order or at an old address: fix the rail in site/studio/app.js, registry.js or doors.js, and the address in address.js, never the sensor's list. Never change the sensor's numbers to pass. A number is the owner's ruling and changes only on his word."
 written_against = { model = "claude-fable-5-2", date = "2026-11-27" }
 
 [sensor]
-# os/dev/studio-shell-rail.py in gsp-fasra: six parts (rest, ink, caret, pin, join, fill), 107 checks on the stand-in
+# os/dev/studio-shell-rail.py in gsp-fasra: eight parts (rest, ink, caret, pin, join, fill, mode, place), 107 checks on the stand-in
 # Baseline at 721 to 1920 wide, dark and light. Exit 0 clean, 1 a fault, 2 when it cannot run (no Python Playwright,
 # the stand-in does not start, the shell does not draw). The last line is "checks N passed P failed F".
 type = "command"
@@ -41,4 +46,4 @@ cannot_run_exit = 2
 
 [origin]
 date = "2026-11-27"
-incident = "Gabriel opened Fasra Studio the morning after the tool-look pass: 'The dock and navbar is just broken on F-studio, it doesn't shut properly text is stil visable. We have chevron dropdowns that have background cards the same height as the item? No padding? The open / auto-open lock has a weirdly big backing card ... The intersection between the left and hand panel and top bar should go or be softwened somehow.' After the first fix he asked for the filled icon to change on 'a quick fade ... cus it's a little too jarring', and then: 'You only fixed the basic issues on the rail?', which led to the rail resting shut as a dock. Every one of these was visible in a screenshot, and no gate looked at the shell. Tested on main 8123a44: his four complaints put back as CSS each exit 1 (ink 8 of 11 failed, caret 6 of 7, pin 8 of 11, join 4 of 5), two faults nobody reported exit 1 (a rail resting open, 12 of 47 failed, and an icon that snaps, 4 of 11), a dead stand-in exits 2, and the clean tree exits 0 with 87 of 87. Version 2, the same evening: the rail opened over the page, as R8's wording said, and he ruled 'The fasra nav overlays a little too much like baseline. It's a nice idea, but i'd rather it just push the content inward like in studio.' The house kit already pushed, so the rule had been written from stale wording. Tested on main f6e205a: the overlay put back as CSS exits 1 (rest 22 of 67 failed, naming the page under the rail) and the clean tree exits 0 with 107 of 107."
+incident = "Gabriel opened Fasra Studio the morning after the tool-look pass: 'The dock and navbar is just broken on F-studio, it doesn't shut properly text is stil visable. We have chevron dropdowns that have background cards the same height as the item? No padding? The open / auto-open lock has a weirdly big backing card ... The intersection between the left and hand panel and top bar should go or be softwened somehow.' After the first fix he asked for the filled icon to change on 'a quick fade ... cus it's a little too jarring', and then: 'You only fixed the basic issues on the rail?', which led to the rail resting shut as a dock. Every one of these was visible in a screenshot, and no gate looked at the shell. Tested on main 8123a44: his four complaints put back as CSS each exit 1 (ink 8 of 11 failed, caret 6 of 7, pin 8 of 11, join 4 of 5), two faults nobody reported exit 1 (a rail resting open, 12 of 47 failed, and an icon that snaps, 4 of 11), a dead stand-in exits 2, and the clean tree exits 0 with 87 of 87. Version 2, the same evening: the rail opened over the page, as R8's wording said, and he ruled 'The fasra nav overlays a little too much like baseline. It's a nice idea, but i'd rather it just push the content inward like in studio.' The house kit already pushed, so the rule had been written from stale wording. Tested on main f6e205a: the overlay put back as CSS exits 1 (rest 22 of 67 failed, naming the page under the rail) and the clean tree exits 0 with 107 of 107. Version 3, 3 Dec 2026: the place part still expected Baseline's sidebar (Dashboard and Weekly summary above Audits, Baseline's Scans group nested in Audits). It now checks the rail Gabriel agreed that day, read from main 40c92636."
