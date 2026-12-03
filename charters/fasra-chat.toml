@@ -35,7 +35,7 @@ paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
 
 [[gates]]
 id = "correct.assistant.orbs-in-graphs-only"
-version = 1
+version = 2
 paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
 
 [[gates]]
