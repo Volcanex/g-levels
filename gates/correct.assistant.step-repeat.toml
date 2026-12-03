@@ -1,0 +1,35 @@
+id = "correct.assistant.step-repeat"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "No step label starts more than once in a turn: each line in the steps list and the live line is one piece of work, run once."
+guidance = """
+A turn that reads the same thing twice shows the same step twice ("Reading your audits on <site>" two or three times).
+Reuse what the turn already read instead of calling the tool again, and give a re-run its own label only when it is new
+work. A dropped step counts only where the renderer still shows dropped steps.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
+"""
+pass = "met: sensors.py --gate step_repeat reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Find why the turn calls the same read again (a retry, a second pass after a rewrite, a playbook that re-reads) and reuse the first result in code. Never edit the sensor, cases or fixtures to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate step_repeat ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-04"
+incident = "Prod 3 Dec 2026 showed 'Reading your audits on <site>' twice in one turn; every stored eval run (baseline to B2.1) has 5 to 10 of 16 cases with a label started again, up to x5."
+
+[validation]
+date = "2026-12-04"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl prod-step-repeat (the prod turn, one label started twice) -> caught",
+  "related: fixtures/related.jsonl rel-step-repeat (B2.1 Haiku run-audit: two labels each started twice) -> caught",
+  "clean: fixtures/clean.jsonl clean-step-repeat (two labels, each run once) -> met",
+]

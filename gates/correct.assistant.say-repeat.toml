@@ -1,11 +1,12 @@
 id = "correct.assistant.say-repeat"
-version = 1
+version = 2
 kind = "correcting"
 trigger = "milestone"
 skill = "g-product"
-principle = "No paragraph appears twice in one reply: not word for word, not restarted with the same opening, not retold after two says run together."
+principle = "No paragraph appears twice in one reply: not word for word, not restarted with the same opening, not retold after two says run together, and no event (a set-up or a start) reported twice on the same thing in different words."
 guidance = """
-One reply, said once. If a turn writes its answer and then a final say, send one of them, never both.
+One reply, said once. If a turn writes its answer and then a final say, send one of them, never both. When code
+says what it started, the model's words add to that line and never report the same set-up or start again.
 The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
 stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
 """
@@ -21,13 +22,16 @@ cannot_run_exit = 2
 
 [origin]
 date = "2026-12-03"
-incident = "The doubled say: the reply printed twice, the second copy lightly reworded, on Haiku and Sonnet (eval runs baseline to C, prod 3 Dec 2026 'What is set up on my account?')."
+incident = "v1: the doubled say (most eval cases were the runner appending a restarted message, fixed 5a1874a2; the prod sighting stands). v2: the PR set-up retell on B2.1 ad7a7d65 Sonnet, code's started line plus the model's own report of the same set-up. The doubled say: the reply printed twice, the second copy lightly reworded, on Haiku and Sonnet (eval runs baseline to C, prod 3 Dec 2026 'What is set up on my account?')."
 
 [validation]
-date = "2026-12-03"
+date = "2026-12-04"
 sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
 cases = [
   "original: fixtures/original.jsonl prod-doubled (the prod account answer run twice, reworded) -> caught",
   "related: fixtures/related.jsonl rel-doubled (a reworded retell glued to the first say, sha C follow-up) -> caught",
   "clean: fixtures/clean.jsonl clean-age-repeat (two real paragraphs about one study that share many words) -> met",
+  "v2 original: fixtures/original.jsonl prod-retell (B2.1 Sonnet pr-incident: set up and started, then now set up and running) -> caught",
+  "v2 related: fixtures/related.jsonl rel-retell (B2.1 Sonnet pr-brand: the same report as set up and under way) -> caught",
+  "v2 clean: fixtures/clean.jsonl clean-retell (started a site pulse, then a score, a gap and an offer to set up) -> met",
 ]

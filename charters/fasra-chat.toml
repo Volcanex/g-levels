@@ -65,5 +65,10 @@ paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
 
 [[gates]]
 id = "correct.assistant.say-repeat"
+version = 2
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.step-repeat"
 version = 1
 paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
