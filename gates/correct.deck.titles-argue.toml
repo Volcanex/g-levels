@@ -1,0 +1,40 @@
+id = "correct.deck.titles-argue"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "fasra-decks"
+principle = "Read only a deck's titles, in order, and it still makes its case: each title is the finding as a sentence, the answer comes first, and each slide makes one point."
+guidance = """
+Load fasra-decks. Write the titles first, as a list, before any slide body: answer first (the cover says the headline
+finding, slide two the numbers behind it), then one slide per piece of evidence, what to do, and the close. Each title
+says the finding, not the topic ("Rival shops are cited three times as often", never "Citations"). A second point is a
+second slide. `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasradeck.py <deck folder> --titles` prints them.
+"""
+pass = "met: a reviewer who sees only the titles writes the deck's argument in two sentences that match what the deck's data shows, and names no title that is a topic, no title the slide's own data does not bear out, and no slide carrying two points. attempted: the argument reads, with named titles that are topics or overreach."
+remediation = "For each title named, rewrite it as the finding its slide shows, or split the slide. If the two-sentence argument did not match the data, the order is wrong: put the answer first and the evidence after it."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+# The mechanical half only lists the titles. The judgement is the reviewer's.
+type = "review"
+run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasradeck.py {path} --titles"
+cannot_run_exit = 2
+rubric = """
+You did not make this deck.
+1. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasradeck.py <deck folder> --titles`. Read only that list, before you open the deck.
+2. Write the deck's argument in two sentences from the titles alone.
+3. Now open the contact sheet. For each slide, does its data bear out its title? Quote any title that overreaches (a "three times" its bars do not show, an "only" the chart does not support).
+4. Name any title that is a topic rather than a finding, and any slide making two points.
+5. Record met only if the two sentences match the data and nothing is named. Otherwise attempted, quoting each title and its problem.
+"""
+
+[origin]
+date = "2026-12-03"
+incident = "The fasra-decks skill's first rule (titles carry the argument, after Minto) had no sensor. Gabriel's decks were caught earlier for topic titles and for copy that did not imagine the reader's context, which correct.copy.reader-context covers for wording but not for the argument a deck's titles make."
+
+[validation]
+date = "2026-12-03"
+sensor = "the rubric on the two trial decks, judged by an agent that did not build them"
+cases = [
+  "clean: test-pitch v1 and test-findings v2, judged independently (results in the trial notes)",
+]

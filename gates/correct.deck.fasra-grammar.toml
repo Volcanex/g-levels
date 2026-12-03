@@ -1,0 +1,39 @@
+id = "correct.deck.fasra-grammar"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "fasra-decks"
+principle = "A Fasra deck keeps the fasra-decks grammar: the Fasra look and no mascot, every number with its source and period, objects beside the data and never on it, one accent a title, chart runs broken up, and charts sized to what they can show."
+guidance = """
+Load fasra-decks, then fasra-graphics for any object. Write deck.json against the Fasra look.json (name it as a path,
+"look": "fasra/look.json"; the bare "fasra" trips the engine's capital lint until the engine skips the look key).
+Every chart, stats, scoreboard, table and chart-carrying split slide has a footnote with the source and a period
+(a year at least). Objects go on the cover, the close and split slides: one a slide, three a deck, never on a chart,
+table, matrix or scoreboard slide, and the cover and close each name one. One *phrase* a title. No more than three
+chart slides in a row. A line chart carries three series at most, a donut four parts, a lone hbar seven rows, and an
+"Others" row is the smallest or left out (the engine sorts bars by value). No em dash, middle dot or semicolon.
+Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasradeck.py <deck folder>` after each build.
+"""
+pass = "met: the sensor exits 0 on the deck folder after the last build, and each lead it prints is either fixed or answered in the report (a three-word title that is a real finding, a long deck the brief asked for). There is no attempted: a catch is fixed in deck.json and the deck rebuilt."
+remediation = "Each line names the slide, its layout and the rule. Fix deck.json, not the output: add the source and period to the footnote, move the object to a split or the close, cut a second accent, break a chart run with a stats or split slide, cut rows to the top six plus Others or drop Others into the footnote. Rebuild and rerun. Never rename a layout or a category to slip past a rule."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+# Static half of glevels/fasradeck.py: reads deck.json and the newest built HTML beside it (out/*.html).
+# Exit 1 on a catch, 2 when it cannot run (no deck.json, no deck engine with looks/fasra).
+type = "command"
+run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasradeck.py {path}"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-03"
+incident = "The fasra-decks skill (1 December 2026) wrote the deck grammar down, but no gate held a deck to it and no gate run had ever covered deck work. On the first trial the skill's own set-up line (\"look\": \"fasra\") failed the engine's capital lint, and a findings chart with an Others row rose to the top of its sorted bars."
+
+[validation]
+date = "2026-12-03"
+sensor = "glevels/fasradeck.py on two trial decks in /home/gabriel/fasra-decks, deck engine from baselinelabs origin/main 32de4253c"
+cases = [
+  "original: test-findings v1, an hbar with Others (31) above the shop the title is about -> 1 catch, exit 1",
+  "related: a planted deck with a George pose, an object on a chart slide, a footnote with no year, four chart slides in a row, two accents in a title and a semicolon -> a catch each, exit 1",
+  "clean: test-pitch v1 and test-findings v2 (Others moved to the footnote) -> exit 0",
+]

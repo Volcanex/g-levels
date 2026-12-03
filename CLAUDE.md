@@ -45,6 +45,11 @@ produce. The theory is in Volcanex/g-research
   files (or a commit with `--rev`) and catches imports of gstudio, g-studio paths, G-Studio and h2 hosts, `/gs/` API
   paths, GS_ variables and a VENDOR.json naming Volcanex/g-studio. Prose (Markdown, comments, docstrings) is skipped,
   and os/dev/apart-allow.txt in the repo lists absence tests. Advisory on fasra-site until door-2 and the cutover.
+- `glevels/fasradeck.py`: the sensor for the deck gates of the fasra-decks charter. On a deck folder it reads deck.json
+  and the built HTML for `correct.deck.fasra-grammar` (Fasra look, no George, sourced footnotes, objects off data
+  slides, chart limits, house glyphs). `--render` builds both themes with the baseline-decks engine (FASRA_DECK_ENGINE)
+  and runs its render.py under the spacing lock for `correct.deck.render-clean`, and catches numbers in the display
+  serif. `--titles` lists the titles for `correct.deck.titles-argue`.
 - `glevels/glyphs.py`: the sensor for `correct.copy.house-glyphs`, and with `--text` the reader text
   `correct.copy.voice` hands to ganti. HTML and SVG lose style, script and tags. A script keeps only the
   text of its strings and template literals, at their own line numbers: comments, statements and `${}`

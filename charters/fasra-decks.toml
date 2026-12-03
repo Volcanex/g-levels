@@ -1,0 +1,87 @@
+id = "fasra-decks"
+title = "Fasra decks: pitch, sales and findings decks made with the fasra-decks skill"
+# Draft, 2026-12-03, for Gabriel and the Fasra lead to accept or change. Before this, no charter and no recorded gate
+# run covered deck work. A deck is a folder: deck.json, the objects it names, data.json (the records behind every
+# number) and the built HTML in out/. Each folder is its own git repository (git init), because file gates read
+# tracked files and a folder outside git gives them no inputs. The deck engine and the Fasra look stay in
+# baselinelabs (design/deck-skill/skill, looks/fasra) under the baseline charter; this charter holds the decks.
+# Studio deck notes are out of scope until Studio's renderer takes the object slot and the chart-size fix.
+extends = []
+repos = []
+dirs = ["/home/gabriel/fasra-decks/*"]
+principles = [
+  "Read only the titles and the deck makes its case: the answer first, one finding a slide.",
+  "Every number is measured or visibly invented, with its source and its period on the slide.",
+  "The deck wears the Fasra look and has no mascot. Objects sit beside the data, never on it or behind it.",
+  "Nothing is clipped, crowded or touching in either theme, and the serif never sets a number.",
+  "The copy is written for the person who reads it, in Gabriel's voice, with no em dashes, middle dots or semicolons.",
+]
+
+# Existing gates that apply.
+
+[[gates]]
+# Its run line (node {repo}/os/dev/check-no-george.mjs) and its frame walk are built for gsp-fasra's site/ tree, so in
+# a deck folder the run half cannot find its script. Until a v2 takes a target, the deck-side George scan is in
+# correct.deck.fasra-grammar (a george key in deck.json, or the word in the built HTML). See proposed_exceptions.
+id = "correct.fasra.no-george"
+version = 1
+blocking = true
+
+[[gates]]
+# spacing.py on the built deck. The run line passes no --steps, so the reviewer reruns it with --steps N (N slides).
+id = "correct.ui.spacing"
+version = 2
+paths = ["out/*.html"]
+
+[[gates]]
+# The reviewer reconciles against data.json (claims.py --data data.json) and the cited public source.
+id = "correct.product.data-truth"
+version = 1
+paths = ["out/*.html"]
+blocking = true
+
+[[gates]]
+id = "correct.copy.reader-context"
+version = 1
+paths = ["deck.json"]
+
+[[gates]]
+id = "correct.copy.voice"
+version = 2
+paths = ["deck.json"]
+
+[[gates]]
+id = "correct.copy.house-glyphs"
+version = 1
+paths = ["deck.json"]
+
+[[gates]]
+# Objects come from gsp-fasra site/os/fig/objects/renders (crafted, own). A deck folder keeps an assets.toml that
+# points each objects/*.webp at that family entry.
+id = "correct.assets.real-sourced"
+version = 1
+paths = ["out/*.html"]
+
+# Deck gates.
+
+[[gates]]
+id = "correct.deck.fasra-grammar"
+version = 1
+blocking = true
+
+[[gates]]
+id = "correct.deck.render-clean"
+version = 1
+blocking = true
+
+[[gates]]
+id = "correct.deck.titles-argue"
+version = 1
+
+[[proposed_exceptions]]
+gate = "correct.fasra.no-george"
+paths = ["**"]
+condition = "correct.deck.fasra-grammar ran on the same candidate and found no George in deck.json or the built HTML."
+reason = "The gate's run half is node {repo}/os/dev/check-no-george.mjs and its walk is Studio's legacy frame, both gsp-fasra only. In a deck folder the script is missing and node exits 1, which logs as a catch with no George present. A v2 run line that takes a target folder would let the gate fire here directly."
+review = "2026-12-17"
+status = "awaiting Gabriel's approval"

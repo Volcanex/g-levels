@@ -1,0 +1,37 @@
+id = "correct.deck.render-clean"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "fasra-decks"
+principle = "A Fasra deck builds and renders clean in both themes: no build error, nothing clipped, overflowing or into the footer on any slide, and no number set in the display serif."
+guidance = """
+Load fasra-decks. Build with the deck engine's build_deck.py and look at render.py's contact sheet, in the light and
+the dark theme. Cut words or split a slide when the layout check flags it; never shrink type. Young Serif is for the
+cover, close, section and statement titles, never a number, a label or a key (Gabriel, 2 December 2026), so keep
+figures out of those titles or move the figure to the subtitle. Run
+`python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasradeck.py <deck folder> --render` before reporting.
+"""
+pass = "met: the sensor exits 0 (both themes build, render.py's layout check is clean on every slide, no number in the serif), and the build warnings it lists as leads are fixed or named in the report. There is no attempted."
+remediation = "Each line names the theme, the slide and the fault. A build error quotes the engine's own fix: apply it to deck.json. A layout fault means cut words, drop a bullet or split the slide. A serif number means rewrite the title so the figure sits in the subtitle or a stats slide. Rebuild, rerun both halves."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+# Rendered half of glevels/fasradeck.py: builds into a scratch folder in both themes, runs the engine's render.py
+# (no PDF) and reads every number's computed font, under the shared browser lock (GSPACING_LOCK).
+# About a minute a theme for a six-slide deck on h. Exit 1 on a catch, 2 when it cannot run.
+type = "command"
+run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasradeck.py {path} --render"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-03"
+incident = "Gabriel's 2 December rule keeps the serif off numbers, labels and keys, and the fasra-decks skill asks for a look at the render in both themes, but nothing checked either, and the skill's bare \"look\": \"fasra\" failed the build outright on the first trial."
+
+[validation]
+date = "2026-12-03"
+sensor = "glevels/fasradeck.py --render on the trial decks, deck engine from baselinelabs origin/main 32de4253c"
+cases = [
+  "original: a deck with \"look\": \"fasra\" -> the build fails on the capital lint in both themes, exit 1",
+  "related: a cover title with a figure in it (\"34% of US adults have asked ChatGPT\") -> a number in the display serif, exit 1",
+  "clean: test-pitch v1 and test-findings v2 -> exit 0",
+]
