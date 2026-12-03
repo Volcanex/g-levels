@@ -36,5 +36,6 @@ incident = "The fasra-decks skill's first rule (titles carry the argument, after
 date = "2026-12-03"
 sensor = "the rubric on the two trial decks, judged by an agent that did not build them"
 cases = [
-  "clean: test-pitch v1 and test-findings v2, judged independently (results in the trial notes)",
+  "original: test-findings v2, judged by an agent that did not build it -> attempted: 'Rival shops are cited three times as often' holds only for the top rival (27 to 9, the others 2.4 and 1.7 times), and the stats slide's 4.2 rating is a second point its title does not make",
+  "clean: test-pitch v1 -> met, the titles alone give the argument and the bars bear out each one",
 ]

@@ -85,3 +85,24 @@ condition = "correct.deck.fasra-grammar ran on the same candidate and found no G
 reason = "The gate's run half is node {repo}/os/dev/check-no-george.mjs and its walk is Studio's legacy frame, both gsp-fasra only. In a deck folder the script is missing and node exits 1, which logs as a catch with no George present. A v2 run line that takes a target folder would let the gate fire here directly."
 review = "2026-12-17"
 status = "awaiting Gabriel's approval"
+
+# Trial, 2026-12-03. Two decks built with the skill in /home/gabriel/fasra-decks: test-pitch (3 slides, Pew Research
+# data on ChatGPT use) and test-findings (6 slides, an invented shop). Mechanical halves run with glevels check --all,
+# review halves judged and recorded by an agent that did not build the decks.
+#
+#   gate                          test-pitch   test-findings
+#   correct.fasra.no-george       impossible   impossible   run line needs gsp-fasra's script (proposed exception)
+#   correct.ui.spacing            attempted    attempted    phone: cover object below the fold, empty bands, a 2+1 stats grid
+#   correct.product.data-truth    met          attempted    findings cover has no window, "three AI models" has no backing
+#   correct.copy.reader-context   attempted    attempted    no way to say yes, US data for a UK reader, jargon, "31 more" unclear
+#   correct.copy.voice            met          met
+#   correct.copy.house-glyphs     met          met
+#   correct.assets.real-sourced   attempted    attempted    object renders inlined under 2x their shown size; caught first
+#                                                           until assets.toml named the inlined data: hashes
+#   correct.deck.fasra-grammar    met          met          v1 caught Others above the shop's bar, fixed in v2
+#   correct.deck.render-clean     met          met
+#   correct.deck.titles-argue     met          attempted    "three times as often" holds for one rival only
+#
+# What the trial says about the skill: it builds clean, on-look decks, and the gates still find what a reader would.
+# Fixes outside the decks: the engine's capital lint reads deck.look as copy ("look": "fasra" fails, the path form
+# passes), object renders need a 2x export for decks, the phone layout of cover and stats slides, and a no-george v2.
