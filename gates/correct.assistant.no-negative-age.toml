@@ -1,0 +1,33 @@
+id = "correct.assistant.no-negative-age"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "A reply never shows a negative age. '-1 days ago' is an age sentinel (age_days = -1 for unknown) leaking into words or a card."
+guidance = """
+Treat a missing or negative age as unknown: leave the age out or say the date. Never print the sentinel.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
+"""
+pass = "met: sensors.py --gate age reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Map the sentinel to no age in the tool result the model reads and in card rows, and test that path. Never edit the sensor, cases or fixtures to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate age ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-03"
+incident = "Prod, 3 Dec 2026 night, Studio member chat on sha C: 'reports from -1 days ago', from an age_days = -1 sentinel."
+
+[validation]
+date = "2026-12-03"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl prod-age ('Your reports are from -1 days ago') -> caught",
+  "related: fixtures/related.jsonl rel-age (a card row reading '\u22122 days ago' with a Unicode minus) -> caught",
+  "clean: fixtures/clean.jsonl clean-age-repeat ('ran 6 days ago', '10-20 of them') -> met",
+]

@@ -57,3 +57,13 @@ paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
 id = "correct.assistant.judged-answers"
 version = 1
 paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.no-negative-age"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.say-repeat"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
