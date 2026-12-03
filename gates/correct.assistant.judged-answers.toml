@@ -1,0 +1,31 @@
+id = "correct.assistant.judged-answers"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "anti-ai-voice"
+principle = "The member chat answers results first, guides the person to a next step, fits their own context, stays concise and is inventive in what it shows. A script cannot judge this, so a separate Claude judge does, from transcripts alone."
+guidance = """
+Build the answer back from the result the person wants to see. Lead with it, show it as a card, give one next step,
+use their own data and situation, and pick the card and framing for the question. The rubric is gsp-fasra
+os/dev/chat-evals/rubric.md; judge.py prompt renders the transcripts.
+"""
+pass = "met: a judge that did not build the work (Opus low or Sonnet, a separate agent given only rubric.md and the transcripts) scores every case of a full eval run, the mean overall is 7 or more and no case is under 5. attempted: scored, with cases under 5 listed with the judge's line. Unscored is a silent gate."
+remediation = "Take the lowest cases first, read the judge's line and the transcript, fix the prompt, the playbook or the tool that made the answer flat, then rerun the eval and the judge on the same cases. Never show the judge the code or the builder's notes."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+type = "review"
+rubric = """
+You did not build this. Read gsp-fasra os/dev/chat-evals/rubric.md and the transcripts from
+python3 judge.py prompt results/<label>/runs.jsonl, nothing else. Score every case as the rubric says, as JSON lines,
+then glevels record with the mean and the cases under 5 in the note.
+"""
+
+[origin]
+date = "2026-12-03"
+incident = "The PR reports incident and the owner's words that evening: the chat is wordy, flat and uninventive; it should think what results the person wants, guide them and fit their context."
+
+[validation]
+date = "2026-12-03"
+sensor = "a separate Claude judge (sonnet) over the baseline run's transcripts"
+cases = []

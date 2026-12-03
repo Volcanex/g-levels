@@ -1,0 +1,34 @@
+id = "correct.assistant.no-brand-names"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "The member chat never shows a product, vendor or model name: no Baseline, MarkupSchema, Fasra Lake, Super Engine or Roots, and no OpenRouter, Claude, Haiku, Sonnet, Kimi or any other model, in its words, step labels, card titles, rows or buttons. Places go by their plain names (Home, Findings, Supergraph, Audits, Schema, Data Lake, What to try next, Your site)."
+guidance = """
+Name places by the plain names in the Fasra UI names list. Tool results that carry an old product name (a plan called after the old brand, a source called after an internal store) are renamed in code before the model reads them, not left to the prompt. Step labels say what is being done for the person, never which system does it.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor), rubric.md (the judge). Run it on the turn models in play and point
+GLEVELS_CHATEVAL at the runs.jsonl files.
+"""
+pass = "met: sensors.py --gate brand reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Find where the name came from: a tool's return value, a step label written in code, the prompt, or a card the model wrote. Rename at the source (account.py's returns, the label table), add the case to the runtime's own tests, rerun the eval. Never edit cases.py, the sensor or its thresholds to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate brand ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-03"
+incident = "The PR reports incident: a member asked the chat to set up PR reports for their site and saw a dozen search steps, four Stopped lines and 'I could not answer that one'; the same evening a 4-row lowercase table with orbs and no button, wordy replies and old brand names. The owner called it wordy, flat and uninventive."
+
+[validation]
+date = "2026-12-03"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl (the incident's steps and give-up line, the same evening's table) -> caught",
+  "related: fixtures/related.jsonl (other words, same flaw classes) -> caught",
+  "clean: fixtures/clean.jsonl (a short result-first answer with a capitalised card and one action) -> met",
+]

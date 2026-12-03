@@ -1,0 +1,34 @@
+id = "correct.assistant.case-facts"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "The answer gets the member's own facts right: each eval case's must-have facts are said or shown, nothing it forbids is (no cost or credit, no invented number for a site that is not theirs), and it starts a run only when the case allows."
+guidance = """
+Read the account before answering, use its real numbers and names, and keep to the spending rule (a quick or standard run just starts, a full one asks, no cost shown).
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor), rubric.md (the judge). Run it on the turn models in play and point
+GLEVELS_CHATEVAL at the runs.jsonl files.
+"""
+pass = "met: sensors.py --gate facts reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Open the case's record, find the fact that was missed or invented, trace it to the tool result or the prompt, fix there and rerun that case. Never edit cases.py, the sensor or its thresholds to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-03" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate facts ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-03"
+incident = "The PR reports incident: a member asked the chat to set up PR reports for their site and saw a dozen search steps, four Stopped lines and 'I could not answer that one'; the same evening a 4-row lowercase table with orbs and no button, wordy replies and old brand names. The owner called it wordy, flat and uninventive."
+
+[validation]
+date = "2026-12-03"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl (the incident's steps and give-up line, the same evening's table) -> caught",
+  "related: fixtures/related.jsonl (other words, same flaw classes) -> caught",
+  "clean: fixtures/clean.jsonl (a short result-first answer with a capitalised card and one action) -> met",
+]

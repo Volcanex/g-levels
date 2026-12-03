@@ -1,0 +1,59 @@
+id = "fasra-chat"
+title = "Fasra's member chat: the runtime's answers to signed-in members, judged by the chat evals"
+extends = ["fasra-assistant"]
+repos = ["gsp-fasra"]
+# Written 2026-12-03 for the chat sprint after the PR reports incident. The owner asked for every flaw class he named to
+# become a gate with a sensor (L2). All read records from gsp-fasra os/dev/chat-evals; none makes a model call.
+# Advisory (not blocking) until the sprint's chosen sha reads met on a full eval.
+principles = [
+  "Work back from the result the person wants to see, then fetch what makes it, and show it as a card.",
+  "Concise, results first, one next step as a button.",
+  "No product, vendor or model names: places go by their plain names.",
+  "Orbs live in the graph and nowhere else.",
+  "A member never watches the chat search in circles or give up.",
+]
+
+[[gates]]
+id = "correct.assistant.no-brand-names"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.concise-beside-card"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.card-when-data"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.capitalised-heads"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.orbs-in-graphs-only"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.card-actions"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.quiet-steps"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.case-facts"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
+
+[[gates]]
+id = "correct.assistant.judged-answers"
+version = 1
+paths = ["os/runtime/rt/**", "os/dev/chat-evals/**"]
