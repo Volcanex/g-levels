@@ -60,6 +60,12 @@ paths = ["site/fasra.css", "site/os/ui/**", "site/studio/**", "os/dev/studio-loo
 blocking = true
 
 [[gates]]
+id = "correct.fasra.ground"
+version = 1
+paths = ["site/fasra.css", "site/os/ui/**", "site/studio/**", "os/dev/check-ground.py", "os/dev/ground-baseline.json"]
+blocking = true
+
+[[gates]]
 id = "correct.fasra.shell-rail"
 version = 2
 paths = ["site/os/ui/shell.js", "site/os/ui/shell.css", "site/studio/**", "os/dev/studio-shell-rail.py"]

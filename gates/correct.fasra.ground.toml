@@ -1,0 +1,35 @@
+id = "correct.fasra.ground"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-design"
+principle = "Nothing with its own edge is the colour of what it sits on: a box or a control that draws an edge differs from the ground behind it, and the fix is made once in the kit so every screen takes it."
+guidance = """
+The rule, not the instances: a card, strip, well, figure, note, field, select or button that draws an edge (a border
+on three sides or a ring) must differ from the effective ground behind it, in light and dark.
+- On the tool page (--surface-2) a box is card white with its edge. Inside a white card it steps down to the well
+  tone, or has no box at all. No card in a card.
+- Controls (input, select, textarea, button, chip) are white on the page. A control on the card tone is fine: the
+  owner's rule is white controls, and its edge carries it there.
+- Flat by design and so exempt: ghost and link buttons with no edge, the filled primary button, pictures.
+- The fix goes in the kit part or the face tokens (site/os/ui, site/fasra.css), never in a screen's stylesheet. A
+  screen that draws its own box should use the kit part instead.
+Run `python3 os/dev/check-ground.py --check` (through the lane on h). It starts the stand-in itself.
+"""
+pass = "met: check-ground --check exits 0, so every hit is in os/dev/ground-baseline.json. attempted: none. There is no met with a new hit."
+remediation = "Each line names the screen, the element path, the part class, both colours and the stylesheets that paint it. A kit part: give it the next tone in the kit (white on the page, the well inside a card) or drop its box inside a card. A screen's own box: replace it with the kit part and delete the screen CSS. Never add a hit to the baseline. --update only drops entries that are gone."
+written_against = { model = "claude-opus-5-5", date = "2026-12-04" }
+
+[sensor]
+# os/dev/check-ground.py: Studio's home, every railed screen, every screen in site/studio/screens.js and two report
+# views as paid, and the admin screens as staff, at 1440, light and dark. Boxes (at least 120 by 32 px with an edge)
+# are judged by what paints just inside their edge. Controls (at least 24 by 24 px with an edge) are judged by their
+# own fill and are exempt on the card tone. OKLab distance under 0.012 is a hit. Exit 1 on a hit not in the
+# baseline, 2 when it cannot run (no Python Playwright, the stand-in does not start).
+type = "command"
+run = "python3 {repo}/os/dev/check-ground.py --check"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-04"
+incident = "Gabriel's comments asked for controls that do not blend into the stone page. The fix made inputs, buttons and dropdowns white and missed the number strip on Audits Overview, Site pulse and the report view, still the sunk tone on the page. The brief had named the instances, not the rule, and studio-look's ground rule only checked four card selectors. He asked for the root cause and everything else that fell through for the same reason."
