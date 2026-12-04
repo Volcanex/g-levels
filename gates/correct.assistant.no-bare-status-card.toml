@@ -1,0 +1,34 @@
+id = "correct.assistant.no-bare-status-card"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "A turn's cards are not all status stubs: some card carries a figure or a finding, not only state, kind and a date."
+guidance = """
+A PR set-up card says what will be tracked or what is known now (old mentions, the rivals), not just pending and Today.
+A started-run receipt is fine beside a card with substance.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
+"""
+pass = "met: sensors.py --gate bare_card reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Give the set-up card real fields from what is stored (mention scans, rivals, the template's questions). Never edit the sensor, cases or fixtures to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-04" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate bare_card ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-04"
+incident = "B3 rel-33 d34687d8 Sonnet leftovers, judged 7 (2026-12-04). The three PR set-up cards showed only state pending and updated Today."
+
+[validation]
+date = "2026-12-04"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl orig-bare (B3 pr-incident card: PR scan, pending, Today) -> caught",
+  "related: fixtures/related.jsonl rel-bare (B3 pr-brand card: First PR scan, pending, Today) -> caught",
+  "clean: fixtures/clean.jsonl clean-pr (a PR card with mentions and sentiment) -> met",
+]

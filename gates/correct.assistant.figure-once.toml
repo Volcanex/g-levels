@@ -1,0 +1,33 @@
+id = "correct.assistant.figure-once"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "A count like 9 of 40 sits in the say or in the card, not both: the words add to the card, never copy it."
+guidance = """
+Scores out of 100 are not counted. When a card shows the figure, the say names what it means or what to do.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
+"""
+pass = "met: sensors.py --gate figure_twice reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Tell the model which figures its card shows and to leave them out of the say. Never edit the sensor, cases or fixtures to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-04" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate figure_twice ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-04"
+incident = "B3 rel-33 d34687d8 Sonnet leftovers, judged 7 (2026-12-04). how-doing gave 9 of 40 AI answers in the say and in its card row."
+
+[validation]
+date = "2026-12-04"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl orig-figure (B3 how-doing: 9 of 40 in say and card) -> caught",
+  "related: fixtures/related.jsonl rel-figure (38 of 41 pages in say and card) -> caught",
+  "clean: fixtures/clean.jsonl clean-figure (the card holds the figures, the say names the weakest area) -> met",
+]

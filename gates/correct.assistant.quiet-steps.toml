@@ -1,9 +1,9 @@
 id = "correct.assistant.quiet-steps"
-version = 1
+version = 2
 kind = "correcting"
 trigger = "milestone"
 skill = "g-product"
-principle = "The member sees at most 4 steps for a turn, none ending stopped or failed, and no retry, Stopped or could-not-answer line."
+principle = "The member sees at most 3 steps for a turn, none ending stopped or failed, and no retry, Stopped or could-not-answer line."
 guidance = """
 Plan the turn from the result back so it needs few calls. Label steps once, in the person's terms. A failed try is retried quietly under the same label or not shown at all. Never end with a give-up line: answer with what was found and offer the next step.
 The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
@@ -22,7 +22,7 @@ cannot_run_exit = 2
 
 [origin]
 date = "2026-12-03"
-incident = "The PR reports incident: a member asked the chat to set up PR reports for their site and saw a dozen search steps, four Stopped lines and 'I could not answer that one'; the same evening a 4-row lowercase table with orbs and no button, wordy replies and old brand names. The owner called it wordy, flat and uninventive."
+incident = "v2 (2026-12-04, the lead): at most 3 visible steps, from B3 rel-33 agency-all and run-audit at 5. v1: the PR reports incident: a member asked the chat to set up PR reports for their site and saw a dozen search steps, four Stopped lines and 'I could not answer that one'; the same evening a 4-row lowercase table with orbs and no button, wordy replies and old brand names. The owner called it wordy, flat and uninventive."
 
 [validation]
 date = "2026-12-03"

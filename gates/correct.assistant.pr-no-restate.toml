@@ -1,0 +1,33 @@
+id = "correct.assistant.pr-no-restate"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "g-product"
+principle = "After code says PR reports were set up and the first scan started, no later sentence says it again (it is the first one, they are new, none were stored)."
+guidance = """
+Code's line carries the event. The model's sentence adds what the scan will show or what to do while it runs.
+The eval lives in gsp-fasra os/dev/chat-evals: cases.py (invented accounts), run.py (account mode against the test
+stand-in), sensors.py (this sensor). Point GLEVELS_CHATEVAL at the runs.jsonl files of a full run.
+"""
+pass = "met: sensors.py --gate pr_restate reads every case of a full eval run (all of cases.py, on each turn model in play) with no fault. attempted: faults remain, each listed with its case and a reason it is not fixed yet. No records, or a partial run, is impossible."
+remediation = "Tell the model code already said the set-up, and drop a restating sentence in code if one gets through. Never edit the sensor, cases or fixtures to pass: that is a catch."
+written_against = { model = "claude-opus-5-5", date = "2026-12-04" }
+
+[sensor]
+type = "command"
+# Reads the records only; no model call, no cost.
+run = '''cd {repo}/os/dev/chat-evals && [ -n "${GLEVELS_CHATEVAL:-}" ] || { echo 'set GLEVELS_CHATEVAL to the eval runs.jsonl files'; exit 2; }; python3 sensors.py --gate pr_restate ${GLEVELS_CHATEVAL}'''
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-04"
+incident = "B3 rel-33 d34687d8 Sonnet leftovers, judged 7 (2026-12-04). Every PR set-up reply's second sentence restated the set-up."
+
+[validation]
+date = "2026-12-04"
+sensor = "python3 selftest.py in gsp-fasra os/dev/chat-evals (fixtures/original, related, clean)"
+cases = [
+  "original: fixtures/original.jsonl orig-pr-restate (B3 pr-incident: no PR reports were stored, so this is the first one) -> caught",
+  "related: fixtures/related.jsonl rel-pr-restate (B3 pr-brand: PR reports are new for this site) -> caught",
+  "clean: fixtures/clean.jsonl clean-pr (set up and started, then what the scan will show) -> met",
+]
