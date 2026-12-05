@@ -1,0 +1,22 @@
+id = "correct.web.cross-service-assets"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "A page that loads code another service ships gets the version that service is running, never a cached older one, and fails soft when a method it calls is missing."
+guidance = """
+When page A loads a script that service B serves (a proxy path, another origin):
+- stamp the URL with B's content hash, which B reports (for example state.static_v), so a long
+  cache never serves an old copy;
+- feature-check every method A calls on it, so an older B degrades instead of breaking;
+- ship A and B together, or B first, and say in the report which order went live.
+"""
+pass = "met: every cross-service script load is stamped with a version B reports, and every method call on it is guarded. attempted: stamped, but some calls unguarded (named)."
+remediation = "Find each loadScript or script tag that points at another service. Add B's version to the URL from B's own API, guard each call, and re-run."
+origin = "2026-12-05 nomad on Command: globe.js (served by nomad, cached a day, unstamped) went live before the Command page rebuilt; the old page read country hovers as deals and showed a bare comma. Fixed with state.static_v stamping."
+written_against = { model = "claude-opus-5-5", date = "2026-12-05" }
+
+[sensor]
+type = "review"
+rubric = """
+Search the page for loadScript( and script src pointing at a proxy path or another origin. Each must carry ?v= from a value the other service returns. List every method called on the loaded global and confirm each call is guarded or is part of a versioned contract.
+"""

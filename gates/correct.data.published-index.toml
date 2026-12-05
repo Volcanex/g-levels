@@ -1,0 +1,32 @@
+id = "correct.data.published-index"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "A score, index or rating a product shows is one somebody else published, implemented as published, and cited where it is shown."
+guidance = """
+Never invent a formula to rate places, comfort, risk or value. Find the published index first
+(paper, standards body, agency) and implement its equation and rating tables exactly.
+- Cite it in the module docstring (authors, year, venue, DOI) and name it on screen
+  ("Holiday Climate Index: Urban", "US AQI"), with its bands as published.
+- Where the source leaves a choice open (which effective-temperature formula), pick the one its
+  own literature uses and say so in the docstring.
+- Pin it: a test that reads rows off the published tables, including the edges between bands.
+- Plain arithmetic the user can read (a sum, a ratio, a filter then a sort) is not an index and
+  needs no citation, but it is shown as its formula.
+If no published index fits, show the raw inputs instead of a made-up score.
+"""
+pass = "met: every score in the change names a published source in code and on screen, and a test pins it to the source tables, passing. attempted: cited and shown, but the pinning test is partial (named)."
+remediation = "Name the score that has no source. Find the published index for that question, or replace the score with its raw inputs. Add the docstring citation and a table-pinning test, then re-run."
+origin = "2026-12-05 nomad: Gabriel asked for a comfort overlay and said not to invent the equation but find the one somebody already made. HCI:Urban (Scott et al. 2016) was implemented from the paper, tests/test_hci.py pins Tables 3-6."
+written_against = { model = "claude-opus-5-5", date = "2026-12-05" }
+
+[sensor]
+type = "review"
+rubric = """
+1. From the diff, list every score, index, rating or band the product computes or shows.
+2. For each: is a published source cited in the code (authors, year, venue or URL)? Is it named on screen?
+3. Is there a test that pins rows of the source tables or equation? Run it.
+4. Open the source if reachable and spot-check three table rows against the code.
+A score with no source fails: record which and why.
+"""

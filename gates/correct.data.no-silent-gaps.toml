@@ -1,0 +1,23 @@
+id = "correct.data.no-silent-gaps"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "A dataset drawn as a field or a list is complete, or its gaps are named; missing data never renders as a plain hole or as zero."
+guidance = """
+Batch fetches against free APIs drop points under load. After every collection:
+- count empty cells per dataset and key, store the count with the data, and retry the empties
+  (a repair pass) before the job reports ok;
+- the job's ok message names what is still missing;
+- the page draws a gap as no data (muted, labelled in the tooltip), never as a blank band or a 0.
+Ship a coverage check the gate can run (exit 0 complete, 1 gaps named, 2 never fetched).
+"""
+pass = "met: the coverage check exits 0, or every remaining gap is named on screen and in the job output. attempted: the check runs and names gaps the page does not yet label."
+remediation = "Run the coverage check, retry the named gaps with a repair pass, and make the page label what stays missing."
+origin = "2026-12-05 nomad: NASA POWER dropped 36 of 1104 grid points and the February comfort map showed a blank band across 15-20N. Fixed with climatology.repair and nomad/check.py."
+written_against = { model = "claude-opus-5-5", date = "2026-12-05" }
+
+[sensor]
+type = "command"
+run = "cd /home/gabriel/nomad && .venv/bin/python -m nomad.check"
+cannot_run_exit = 2

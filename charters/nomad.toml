@@ -1,0 +1,25 @@
+id = "nomad"
+title = "nomad, the opportunist nomad globe"
+extends = ["delivery"]
+repos = ["nomad"]
+principles = [
+  "Models what a backpack nomad earning in pounds actually needs: where it is good, legal, affordable and reachable, and when.",
+  "Every figure is real and sourced; every score is a published index; no invented formulas.",
+]
+
+[[gates]]
+id = "correct.product.data-truth"
+version = 1
+
+[[gates]]
+id = "correct.data.published-index"
+version = 1
+
+[[gates]]
+id = "correct.data.no-silent-gaps"
+version = 1
+
+[[gates]]
+id = "correct.web.cross-service-assets"
+version = 1
+blocking = false
