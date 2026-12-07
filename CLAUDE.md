@@ -45,6 +45,14 @@ produce. The theory is in Volcanex/g-research
   files (or a commit with `--rev`) and catches imports of gstudio, g-studio paths, G-Studio and h2 hosts, `/gs/` API
   paths, GS_ variables and a VENDOR.json naming Volcanex/g-studio. Prose (Markdown, comments, docstrings) is skipped,
   and os/dev/apart-allow.txt in the repo lists absence tests. Advisory on fasra-site until door-2 and the cutover.
+- `glevels/loomcopies.py`: the sensor for `correct.loom.no-copies` (stdlib). In an app repo, every VENDOR.json
+  naming g-loom must carry the tag and sha of the repo's gloom.pin files (which must agree; a bare-sha pin compares
+  the sha) and every file in its "files" map must hash to the recorded sha256. Then any .py/.js/.mjs/.css of 200 bytes
+  or more byte-identical to a g-loom blob at the pinned sha, and not recorded or allowed
+  (`--allow GLOB`, `.glevels/loom-copies-allow.txt`), is caught, except a file whose first line says it is vendored from another source (g-design's
+  g-ui-preact, which g-loom v0.5.5 still carried in web/src/kit). Blobs come from `git ls-tree`/`cat-file --batch`
+  on a local clone (`--gloom`, `GLOOM_SRC`, `~/g-loom`); exit 2 when there is no pin, no clone or no pinned sha.
+  Advisory on g-studio and fasra-site.
 - `glevels/glyphs.py`: the sensor for `correct.copy.house-glyphs`, and with `--text` the reader text
   `correct.copy.voice` hands to ganti. HTML and SVG lose style, script and tags. A script keeps only the
   text of its strings and template literals, at their own line numbers: comments, statements and `${}`

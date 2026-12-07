@@ -28,3 +28,9 @@ id = "correct.fasra.apart-from-studio"
 version = 1
 paths = ["site/**", "os/**"]
 blocking = false
+
+[[gates]]
+# Advisory, like correct.fasra.apart-from-studio: added 2026-12-07 with known findings in the live tree.
+id = "correct.loom.no-copies"
+version = 1
+blocking = false

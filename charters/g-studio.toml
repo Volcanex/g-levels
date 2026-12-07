@@ -192,3 +192,9 @@ version = 1
 [[gates]]
 id = "correct.ux.shared-nav"
 version = 1
+
+[[gates]]
+# Advisory, like correct.fasra.apart-from-studio: added 2026-12-07 with known findings in the live tree.
+id = "correct.loom.no-copies"
+version = 1
+blocking = false

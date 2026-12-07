@@ -1,0 +1,29 @@
+id = "correct.loom.no-copies"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "Code g-loom owns exists once. An app imports it or vendors it byte for byte at the tag its pin runs, recorded in a VENDOR.json; a diverged or unrecorded copy is a fork nobody maintains."
+guidance = """
+There are three allowed forms for g-loom code in an app (G-Studio, gsp-fasra):
+1. A shim: a Python module that is only `from gloom.x import *` (plus re-exports).
+2. An adapter: the app keeps its own orchestration and imports the shared half from gloom, never a copy of it.
+3. A byte vendor: a JS or CSS file copied unchanged from g-loom, listed in a VENDOR.json beside it with
+   "repo": "Volcanex/g-loom", the "tag" and "sha" of the app's gloom.pin, the g-loom "path" and a "files"
+   map of name to sha256. A vendored file is never edited in place; a fix lands in g-loom first.
+A pin bump means re-vendoring in the same change: copy the files again from the new tag, update the
+VENDOR.json tag, sha and hashes, and run the sensor. When a g-loom Map row says "none" for an app, check
+the app really holds no copy. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/loomcopies.py <repo> --gloom <g-loom clone>` before reporting.
+"""
+pass = "met: the sensor exits 0: every g-loom VENDOR.json names the pinned tag and sha, every recorded file matches its hash, and no unrecorded byte copy of a g-loom file remains. There is no attempted."
+remediation = "For a stale VENDOR.json, re-vendor the files from the pinned tag and rewrite its tag, sha and hashes. For a hash mismatch, move the edit into g-loom and re-vendor. For an unrecorded copy, replace it with an import (shim or adapter) or record it in a VENDOR.json. Only a deliberate fixture goes in .glevels/loom-copies-allow.txt, with a comment saying why."
+written_against = { model = "claude-opus-5-5", date = "2026-12-07" }
+
+[sensor]
+# Exit 1 on a finding, 2 when it cannot run (no gloom.pin, no g-loom clone, or the clone lacks the pinned sha).
+type = "command"
+run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/loomcopies.py {repo}"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-07"
+incident = "Co-working step 3 plan: gsp-fasra's site/studio/team/lib/{chat,presence,calls}.js were byte-identical g-loom copies the g-loom Map recorded as none, and their VENDOR.json named v0.1.3 while fasra-works ran v0.5.x. G-Studio kept its own chat copy of what g-loom's chat core does."
