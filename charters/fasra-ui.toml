@@ -67,7 +67,7 @@ blocking = true
 
 [[gates]]
 id = "correct.fasra.shell-rail"
-version = 2
+version = 3
 paths = ["site/os/ui/shell.js", "site/os/ui/shell.css", "site/studio/**", "os/dev/studio-shell-rail.py"]
 blocking = true
 
