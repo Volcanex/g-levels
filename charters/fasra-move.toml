@@ -17,8 +17,8 @@ blocking = true
 
 [[gates]]
 id = "correct.fasra.client-reach"
-version = 1
-paths = ["site/studio/**", "os/dev/legacy-*"]
+version = 2
+paths = ["site/studio/**", "os/dev/check-links-out.mjs", "os/dev/links-out-allow.txt", "os/dev/studio-shell-test.mjs"]
 blocking = true
 
 [[gates]]

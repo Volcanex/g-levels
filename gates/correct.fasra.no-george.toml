@@ -1,37 +1,39 @@
 id = "correct.fasra.no-george"
-version = 1
+version = 2
 kind = "correcting"
 trigger = "every-run"
 skill = "g-assets"
-principle = "A Fasra customer never sees George. George is Baseline's mascot and only Baseline's, and Fasra has no mascot: no pose, picture, alt text or file of him on Fasra's pages or in the Baseline screens Studio shows in its frame."
+principle = "A Fasra customer never sees George. George is Baseline's mascot and only Baseline's, and Fasra has no mascot: no pose, picture, alt text or file of him anywhere on Fasra's pages or in Studio."
 guidance = """
 Load g-assets. Nothing under gsp-fasra site/ names or points at George: no file of him, no src, srcset, url() or
 string path to one, no alt text or label naming him. Where Baseline put him, Fasra puts nothing (the Empty part, or
 the text alone) or real product imagery with a manifest entry, never a new mascot or a stand-in figure. GeorgeBot, the
 crawler's name, is a user agent and is allowed.
-Baseline's own pages still draw him. In Studio's legacy frame site/studio/legacy/inside.js hides every picture of him
-and gives back the room he held; a change to the frame, or a new legacy screen in site/studio/screens.js, reruns the
-frame walk. Run `node os/dev/check-no-george.mjs` before every commit to site/, and the walk below before a change to
-the frame, then paste both outputs in the report.
+Studio shows no Baseline page any more (no frame, no frame host since 2026-12-08): a screen not rebuilt is Coming
+soon, so every picture a customer sees is Fasra's own and lives under site/. Run `node os/dev/check-no-george.mjs`
+before every commit to site/ and paste its output in the report. A screen rebuilt from a Baseline screen that drew
+him gets a look in Studio's own screenshots (os/dev/studio-look.py --shots).
 """
-pass = "met: check-no-george exits 0, and the frame walk (os/dev/legacy-george.py through legacy-check.sh) exits 0 at 1440 light and 390 dark with every legacy screen it can show shown, and the reviewer, looking at the screenshots of the screens where George was, sees no George and no hole where he was. attempted is not available: one George seen, or one left hole, is a catch."
-remediation = "On Fasra's pages, remove the picture and its file, or replace it with the Empty part or a real-sourced visual recorded in the manifest. In the frame, widen the match in inside.js (file name, alt, class or background) or the room it gives back, never by allowing the line. A line that names George only to keep him out goes in os/dev/no-george-allow.txt with its reason. Taking George out of Baseline's own pages, decks or emails is a Baseline change and goes through door review."
-written_against = { model = "claude-opus-5-5", date = "2026-12-01" }
+pass = "met: check-no-george exits 0, and the reviewer, looking at Studio's own screenshots of the screens rebuilt from Baseline screens that drew him (heroes, install and integration pages, dashboards, empty states), sees no George and no hole where he was. attempted is not available: one George seen, or one left hole, is a catch. Exit 2 from the check is impossible, with its reason."
+remediation = "Remove the picture and its file, or replace it with the Empty part or a real-sourced visual recorded in the manifest, and close the room it held. A line that names George only to keep him out goes in os/dev/no-george-allow.txt with its reason. Taking George out of Baseline's own pages, decks or emails is a Baseline change and goes through door review."
+written_against = { model = "claude-opus-5-5", date = "2026-12-08" }
 
 [sensor]
-# Two halves. `run` is the static half over every file tracked under site/ (exit 1 a catch, 2 cannot run). The frame
-# walk needs Baseline's compiled output, so the reviewer runs it:
-#   OUT=<baselinelabs>/output CHECK=os/dev/legacy-george.py bash os/dev/legacy-check.sh --width 1440 --theme light --shots DIR
+# The static half is the run line, over every file tracked under site/ (exit 1 a catch, 2 cannot run). The look is the
+# reviewer's: Studio's own screens on the stand-in, from os/dev/studio-look.py --shots DIR.
 type = "review"
 run = "node {repo}/os/dev/check-no-george.mjs"
 cannot_run_exit = 2
 rubric = """
 You did not build this.
 1. Run `node os/dev/check-no-george.mjs`. Exit 2: record impossible with the reason. Any line printed is a catch.
-2. Compile a copy of Baseline (git archive into a scratch folder, python3 compile.py there; never in Baseline's own tree) and run the frame walk through os/dev/legacy-check.sh with CHECK=os/dev/legacy-george.py at --width 1440 --theme light and again at --width 390 --theme dark, each with --shots. Exit 2: impossible. Any screen in its "on" list is a catch.
-3. Check the walk can still see him: run it once with the frame script from origin/main's parent commit, or on a page you know draws him with inside.js's hide removed, and see it fail. A walk that passes everything proves nothing.
-4. Open the screenshots of the screens Baseline draws him on (heroes, the install and integration pages, the dashboards). A gap the size of a mascot, a hero still padded on one side, an empty tile, or copy squeezed into half the card is a catch.
-5. Never sign in as a client. The stand-in's paid account is the only account the walk uses.
+2. Check the check can still see him: plant `<img src="/static/img/george-wave.png" alt="George waving">` in a scratch
+   file under site/studio/, see exit 1 naming it, and delete the file. A check that passes everything proves nothing.
+3. Run `python3 os/dev/studio-look.py --shots DIR` (it starts the stand-in itself) and open the screenshots of the
+   screens rebuilt from Baseline screens that drew him: home and its heroes, install and the integrations, the
+   dashboards, the empty states. George, a gap the size of a mascot, a hero padded on one side, an empty tile, or
+   copy squeezed into half a card is a catch.
+4. Never sign in as a client. The stand-in is the only Baseline the look uses.
 """
 
 [origin]
@@ -39,10 +41,11 @@ date = "2026-12-01"
 incident = "Fasra launched with no mascot, but the Baseline screens Studio shows in its legacy frame still drew George on 33 of the 64 screens the walk could show (39 pictures, 7 on markupschema-home alone), and Baseline's decks and emails carry him too. Gabriel asked for 'some kind of process to replace george images'. Nothing checked."
 
 [validation]
-date = "2026-12-01"
-sensor = "gsp-fasra os/dev/check-no-george.mjs and os/dev/legacy-george.py behind the stand-in and legacy-door.py, Baseline f7d3bcc0a compiled in a scratch copy"
+date = "2026-12-08"
+sensor = "gsp-fasra os/dev/check-no-george.mjs on branch legacy-out-2 (the frame host and frame code removed), studio-look.py --shots on the stand-in"
 cases = [
-  "original: the frame with origin/main's inside.js (a979cf9), 1440 light -> 39 George pictures on 33 of 64 shown screens, exit 1",
-  "fixed: the frame with george-off's inside.js -> 0 at 1440 light and 390 dark, 64 of 64 shown, exit 0",
-  "clean: the 31 shown screens that never drew him pass both before and after the hide, and a site/ tree with only GeorgeBot text and a plain image -> 0, exit 0; the same check on planted files (src, alt, url(), a script path, a file of him) -> a catch each, exit 1",
+  "clean: the tree with the frame host gone -> 1054 files under site/, 0 catches, exit 0",
+  "original class: a picture of him planted in site/studio/planted.html (src george-wave.png, alt 'George waving') -> 'points a picture at George', 1 catch, exit 1; removed -> 0, exit 0",
+  "look: studio-look.py --shots on the stand-in -> 124 shots, exit 0; the install hub and site dashboard at 1440 light (where Baseline drew him) show no George and no mascot-sized hole",
+  "retired half: the frame walk (legacy-george.py, legacy-check.sh) was deleted in 3f85b07f6 with the frame; nothing frames a Baseline page, so the static check and Studio's own screenshots are the whole surface",
 ]

@@ -1,33 +1,38 @@
 id = "correct.fasra.client-reach"
-version = 1
+version = 2
 kind = "correcting"
 trigger = "every-run"
-principle = "Every Baseline screen a client uses is reachable inside Fasra Studio, rebuilt or shown in the legacy frame. Nothing sends a person out to baselinelabs.ai except the designed can't-load state."
+principle = "Every Baseline screen a client uses is rebuilt in Fasra Studio, or is Coming soon. Nothing sends a person to baselinelabs.ai or markupschema.com."
 guidance = """
-Studio's registry (site/studio/registry.js and screens.js) lists every ledger screen and how Studio holds it:
-rebuilt, or framed from the frame host. Add a screen to the registry before building it. A link, button or
-script move that leaves Studio's origin, goes to its /api/ or opens its own tab is a way out, and the only one
-allowed is the hand-over on the refusal cover or the way-out note. Test with the legacy door locally: it plays
-every host on one port and stubs the rest, so nothing reaches Baseline.
+Studio's registry (site/studio/registry.js and screens.js) lists every ledger screen and how Studio holds it: rebuilt
+(here), or not yet (legacy, which shows Coming soon). An old Baseline path goes through registry.js onBaseline: the
+row that holds it, or /soon?at=. Audit pages go through audit/exits.js legacy(). Fasra's own pages (terms, Talk to us)
+are linked on fasra.ai, never Baseline's. A link, button, window.open or page move to a Baseline host is a way out and
+is never allowed. Baseline's API as Studio's engine may name its host (the sign-in hub's hops, the social sign-in
+starts, the API and MCP bases shown on the developer pages), each line in os/dev/links-out-allow.txt with its reason.
+Run `node os/dev/check-links-out.mjs` and `node os/dev/studio-shell-test.mjs convert/_ledger` before every commit to
+site/studio/ and paste both outputs in the report.
 """
-pass = "met: legacy-links exits 0 (no link out on Home, every section page and every framed screen at 1440 and 390), legacy-walk exits 0, and every ledger screen has a registry entry. attempted: a fault remains, named in the note with the page and link. Exit 2 from the check is impossible, with its reason."
-remediation = "For each fault legacy-links prints, change the link to the Studio screen that holds that address (registry.js), or add the screen to the registry if it is missing. A link to Baseline's own name stays only on the can't-load cover. Rerun the check."
-written_against = { model = "claude-opus-5-5", date = "2026-11-30" }
+pass = "met: check-links-out exits 0 (no link out and no held Baseline address under site/studio, every allow entry still used), studio-shell-test passes, and every ledger screen has a registry row. attempted: a fault remains, named in the note with the file, line and link. Exit 2 from either check is impossible, with its reason."
+remediation = "For each line check-links-out prints, point the link at the Studio screen that holds the address (onBaseline, byLegacy or a registry row's place), at Fasra's own page, or at Coming soon; add the screen to the registry if it is missing. A line that is Baseline's API, never a page a person follows, goes in os/dev/links-out-allow.txt with its reason. An entry that allows nothing is removed. Rerun both checks."
+written_against = { model = "claude-opus-5-5", date = "2026-12-08" }
 
 [sensor]
+# Static: every .js, .mjs and .html under site/studio (exit 1 a catch, 2 cannot run), wired into
+# os/runtime/tests/test_ui_manifest.py. The shell test checks where legacy paths land against the ledger.
 type = "review"
-# Sensors live on gsp-fasra branch studio-legacy as of 2026-11-30 (os/dev/legacy-check.sh, legacy-links.py,
-# legacy-walk.py, legacy-sweep.py). OUT is a compiled Baseline output folder (compile.py in a Baseline tree).
-run = "cd {repo} && OUT=${BASELINE_OUT:-} CHECK=os/dev/legacy-links.py bash os/dev/legacy-check.sh"
+run = "cd {repo} && node os/dev/check-links-out.mjs && node os/dev/studio-shell-test.mjs convert/_ledger"
 cannot_run_exit = 2
 rubric = """
 You did not build this.
-1. The run line is legacy-links. Also run `OUT=... bash os/dev/legacy-check.sh` (the walk) and read its JSON line.
-2. List the ledger screens from registry.js and check each one opens in Studio, rebuilt or framed, at 390 and 1440.
-3. On staging only, if a signed-in cookie jar for the proof account is at hand, run legacy-sweep.py --from-registry
-   against baselinelabs.ai and the frame host: every page Baseline serves must be served framed with its chrome hidden.
-4. Try the way out by hand on one framed screen: a link to Baseline must land on the can't-load cover, nowhere else.
-5. met only if all three sensors are clean and no screen is missing.
+1. Run the run line. Exit 2 from either: impossible with the reason. Any line check-links-out prints is a catch, and
+   any failed shell test.
+2. Check the check can still see a way out: plant `window.open(BASELINE + '/scans')` in a scratch file under
+   site/studio/ and see exit 1 naming it, then delete it.
+3. Read every new or changed line in os/dev/links-out-allow.txt: each must be Baseline's API as Studio's engine, never
+   a page a person is sent to. A page link allowed there is a catch.
+4. List the ledger screens from registry.js and check each has a row that is here or legacy (Coming soon).
+5. met only if both checks are clean and no screen is missing.
 """
 
 [origin]
@@ -35,10 +40,10 @@ date = "2026-11-30"
 incident = "Written with the move charter at the owner's request: Baseline's customer side moves into Fasra Studio, and a screen that is missing or links back out to baselinelabs.ai leaves a client stranded between the two."
 
 [validation]
-date = "2026-11-30"
-sensor = "legacy-check.sh with CHECK=os/dev/legacy-links.py on studio-legacy, OUT from a Baseline worktree's compiled output"
+date = "2026-12-08"
+sensor = "gsp-fasra os/dev/check-links-out.mjs with os/dev/links-out-allow.txt (9 allow entries), on branch legacy-out-2 and on origin/main before it"
 cases = [
-  "clean: studio-legacy 91b803a with a Baseline worktree output -> 89 pages, 73 rows, 2560 links, no faults, exit 0",
-  "original: a link to Baseline's own name planted in Studio's index.html (studio-legacy copy) -> 'leaves Studio' faults on home and every section at 1440, exit 1",
-  "related: a link into Studio's /api/ (/api/core/reports/export) planted the same way -> 'leaves through the back' faults on every page, exit 1",
+  "original: origin/main's site/studio (9d4e40d68) -> 8 catches, exit 1: the trial's terms link and the findings place to BASELINE + row.legacy ('links out'), audit/exits.js baseline()/legacy(), the findings carrier's links.baseline and registry.js BASELINE ('holds a Baseline address')",
+  "related: the fixed tree with the trial's terms link set back to 'https://baselinelabs.ai/terms' -> 1 catch at onboarding/trial.js:114, exit 1; window.open(BASELINE + '/scans') planted in site/studio/planted.js -> 1 catch, exit 1",
+  "clean: the fixed tree -> 493 files, 9 allowed, 0 catches, exit 0; studio-shell-test convert/_ledger 24 passed; test_ui_manifest.py's cases pass (onBaseline links, core.url API calls, comments and prose naming baselinelabs.ai pass; a stale allow entry fails; no site/studio is exit 2)",
 ]
