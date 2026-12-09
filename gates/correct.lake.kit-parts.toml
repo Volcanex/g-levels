@@ -1,0 +1,19 @@
+id = "correct.lake.kit-parts"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "The lake is built from Fasra's own parts and follows their rules: controls, crumbs, cards, stats, tags and buttons are the kit's classes, anything else is page-scoped, and no colour is written as a literal."
+guidance = "Before building a control, look for the kit's part (g-segmented for choices, g-crumbs for where you are, card, stats, tag, eyebrow, btn). Page-only styling uses lk-* classes alongside the kit's, never a redefinition of a kit class. Colours come from tokens."
+pass = "met: every class in index.html and cards.js is defined by g.css, fasra.css or graph.css or is lk-scoped, and neither file has a hex, rgb or hsl literal. attempted: never; a stray is a fault. The look itself is judged under correct.ui.spacing."
+remediation = "Swap the invented class for the kit's part, or rename page-only styling to lk-*; move literal colours to tokens. Rerun."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.kit-parts"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "Gabriel (2026-12-08): 'We need inspection components built properly - they need to follow all the other rules of all the other components.'"

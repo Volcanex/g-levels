@@ -1,0 +1,19 @@
+id = "correct.lake.three-layers"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "The screen shows at most three layers: where you stand, its children and their children. More detail comes from zooming in, never from showing deeper."
+guidance = "A view is the focus, its children and its grandchildren, nothing deeper. Records are the bottom layer and show as cubes; a record's details show in its card, not as more nodes."
+pass = "met: every reachable view has three depths or fewer. attempted: never."
+remediation = "Trim the view to focus, children and grandchildren; reach anything deeper by zooming in."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.three-layers"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "Gabriel's brief for the lake viewer (2026-12-08): 'How many layers will we have 2-3 max visible.'"

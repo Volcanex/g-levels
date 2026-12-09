@@ -1,0 +1,20 @@
+id = "correct.lake.org-scope"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "A member sees their own organisation's lake and nothing else: the adapter reads only data scoped to the acting org on the server, and the page never holds another org's records."
+guidance = "The live adapter reads the lake through the org-scoped API (F-58's lake_overview and its successors), which filters by the acting org on the server. A bench adapter reads one org's exported file. Never filter by org in the page, and never put a second org's data in the same file."
+pass = "met: a reviewer reads the adapter and confirms every read goes through an org-scoped source and nothing in the page widens it, and for a live adapter names the server test proving org A never sees org B. attempted: the bench adapter reads one org's file, so the scoping is upstream and unproven here."
+remediation = "Route the read through the org-scoped API, add a server test for cross-org reads, and remove any client-side org filter."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "review"
+rubric = """
+You did not build this. Read lake/adapter-*.js and index.html. Name every place data is read: the source, and whether the server scopes it to the acting org. Fail on a client-side org filter, a file that mixes orgs, or a read that takes an org id from the page. For a live adapter, name the server test that proves cross-org isolation. Record met, attempted (bench adapter: scoping upstream, unproven here) or impossible with the reason.
+"""
+
+[origin]
+date = "2026-12-09"
+incident = "Gabriel's standing rule for Fasra: client data is visible only from the client's own perspective, scoped to their org."

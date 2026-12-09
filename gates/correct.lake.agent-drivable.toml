@@ -1,0 +1,19 @@
+id = "correct.lake.agent-drivable"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "The chat can drive the lake with the same verbs a person has: go to a node, go by a path of labels, set size, colour or grouping, and find nodes by name. A bad value is refused, not half-applied."
+guidance = "Expose the engine's verbs on the page (lake.go, lake.goPath, lake.set, lake.find, lake.state) and route clicks through the same functions, so the agent and the person cannot drift apart."
+pass = "met: find returns matches, goPath reaches a child by label, set changes the colour and refuses an unknown value. attempted: some verbs work and the missing ones are named."
+remediation = "Add the missing verb to the engine's return, built on the same function the clicks use. Rerun."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.agent-drivable"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "Next-pass list agreed with Gabriel (2026-12-09): the viewer must be chat- and agent-drivable."

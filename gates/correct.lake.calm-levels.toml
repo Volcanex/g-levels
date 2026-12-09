@@ -1,0 +1,19 @@
+id = "correct.lake.calm-levels"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "No view of the lake is a crowd: at most twelve labelled cubes stand round any centre, however many groups the data has."
+guidance = "Group by what the data offers (years, then months, then the facet that splits a set) and fold anything past twelve into ranges for ordered keys or into the largest eleven plus 'N more' for unordered ones. Never drop children to get under the cap: fold them, so they stay one click away."
+pass = "met: the walk of every reachable level finds none with more than twelve labelled children. attempted: never; a crowded level is a fault."
+remediation = "Fold, do not cut. Make the grouping fold its children into ranges or 'N more' so the cap holds, then rerun the sensor; every-record must still be met."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.calm-levels"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "Gabriel on V2 of the Svea lake explorer (2026-12-09): Flashback opened onto 87 month cubes at once and the source grouping put up to 40 sources round one centre. The next pass was asked to fold busy levels to about twelve."

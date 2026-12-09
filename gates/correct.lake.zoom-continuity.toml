@@ -1,0 +1,19 @@
+id = "correct.lake.zoom-continuity"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "Going down a level feels like zooming into the cube you clicked, and going up like zooming out of it: the cube keeps its identity, moves to the middle and grows, its siblings move away, and nothing vanishes, jumps or pops on the way."
+guidance = "Load the next view with graph.load's zoom option ({into: id} or {outOf: id}) so the clicked node keeps its id and grows into the centre while dropped nodes flee outward; never replace the centre with a new node. Keep every cube on screen while labels move (LAKE_KEEP). Check by sampling the clicked cube's screen position and size every frame."
+pass = "met: zooming into a mid-sized child and back out, the clicked cube is on screen in every sample, never shrinks while zooming in, never moves more than a fifth of the stage height between samples, ends within a quarter of the height of the middle, grows by more than a fifth and ends the largest cube, and after settling every cube in the view is drawn. attempted: the samples pass but a reviewer watching it still sees a glitch, named with its frame."
+remediation = "Use the zoom option rather than a plain load. If a cube jumps, find what snaps its position (grid snapping on a newborn, a relayout that re-seeds) and ease it; if cubes go undrawn, find what shrinks them (tuck, born never reaching 1). Rerun, then watch the motion under correct.motion.rhythm."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.zoom-continuity"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "Gabriel on V2 (2026-12-09): 'I think it should feel more like zooming rather than replacing the center node I guess? It's also a touch glitchy.' This pass found small cubes shrinking away under drifting labels (the renderer's tuck), which reads as cubes popping in and out."

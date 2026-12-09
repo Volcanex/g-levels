@@ -1,0 +1,19 @@
+id = "correct.lake.runtime-clean"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "The lake page loads and runs without a single page error, in light and dark, and never scrolls sideways at phone width."
+guidance = "Build at 400 px as well as desktop and let controls wrap. Guard any optional global. Run the sensor and read its log."
+pass = "met: no page or console errors through the whole drive, and the document is no wider than 400 px at 400. attempted: never."
+remediation = "Fix the error at its source (not by catching it silently) or the overflowing element (min-width: 0, wrapping). Rerun."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.runtime-clean"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "House rule: a page error kills a page silently (the curly-quote and apostrophe outages). Applied to the lake from its first charter."

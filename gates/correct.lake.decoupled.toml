@@ -1,0 +1,19 @@
+id = "correct.lake.decoupled"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "The viewer is an engine, not a Svea page: the engine, the encoding and the cards name no client, department, dataset or file. Only the adapter knows where the data comes from and whose it is."
+guidance = "Put every client-specific fact in an adapter (lake/adapter-*.js) that returns the generic tree {name, levels, attrs, root}. The engine takes the tree, encoding.js derives size, colour and grouping options from the data, and cards recognise records by the fields they carry."
+pass = "met: lake.js, encoding.js and cards.js contain none of the adapter's lake name, the department ids, the dataset ids or files, and none of them fetches data or imports an adapter. attempted: never."
+remediation = "Move the name or the fetch into the adapter and pass what the engine needs as data. Rerun."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.decoupled"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "Gabriel (2026-12-08): 'We need to decouple the viewer tech I guess?' V1 and V2 built the hierarchy from tree.json inside the page."

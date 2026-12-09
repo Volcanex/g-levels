@@ -1,0 +1,75 @@
+id = "lake"
+title = "The lake viewer: a client's whole data lake as upright cubes you zoom through, down to each record"
+extends = ["look"]
+repos = []
+dirs = ["/home/gabriel/lake-lab"]
+principles = [
+  "Clicking a cube zooms into it: the cube grows into the centre, what is not connected moves away, and the next two layers come into view.",
+  "At most three layers and about twelve labelled cubes show at once, and every record stays reachable: busy levels fold, nothing is cut.",
+  "Size, colour and grouping are chosen from what the client's data supports, and the size steps are honest: each doubling of a cube is ten times more.",
+  "The engine is generic: an adapter is the only part that knows whose data it is, and it reads only that organisation's own data.",
+  "Everything on the page is Fasra's own parts, following their rules, and the chat can drive it with the same verbs a person has.",
+]
+
+[[gates]]
+id = "correct.lake.calm-levels"
+version = 1
+paths = ["**"]
+
+[[gates]]
+id = "correct.lake.three-layers"
+version = 1
+paths = ["**"]
+
+[[gates]]
+id = "correct.lake.every-record"
+version = 1
+paths = ["**"]
+blocking = true
+
+[[gates]]
+id = "correct.lake.zoom-continuity"
+version = 1
+paths = ["**"]
+
+[[gates]]
+id = "correct.lake.agent-drivable"
+version = 1
+paths = ["**"]
+
+[[gates]]
+id = "correct.lake.runtime-clean"
+version = 1
+paths = ["**"]
+blocking = true
+
+[[gates]]
+id = "correct.lake.decoupled"
+version = 1
+paths = ["**"]
+
+[[gates]]
+id = "correct.lake.kit-parts"
+version = 1
+paths = ["**"]
+
+[[gates]]
+id = "correct.lake.org-scope"
+version = 1
+paths = ["**"]
+blocking = true
+
+[[gates]]
+id = "correct.motion.rhythm"
+version = 1
+paths = ["viewer/index.html"]
+
+[[gates]]
+id = "correct.render.frame-integrity"
+version = 1
+paths = ["viewer/index.html"]
+
+[[gates]]
+id = "correct.ui.spacing"
+version = 2
+paths = ["viewer/index.html"]

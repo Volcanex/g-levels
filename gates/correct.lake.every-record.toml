@@ -1,0 +1,19 @@
+id = "correct.lake.every-record"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-product"
+principle = "Every record in the lake can be reached by clicks and the groups add up: nothing is truncated or silently left out to keep a level calm."
+guidance = "Groupings partition their records: every record lands in exactly one child, with 'No date' or 'Unlabelled' for the ones a key misses, and folds keep what they fold. A run of 24 or fewer records shows each one."
+pass = "met: the number of record nodes reachable from the root equals the lake's record count. attempted: never."
+remediation = "Find the grouping that loses records (a key with no fallback, a cap that cuts instead of folding) and make it partition. Rerun."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.every-record"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "The house rule against aimless truncation, applied to the lake: V2 capped sources at 15 plus 'Other', and folding busy levels was planned for this pass; both are ways to lose records without anyone seeing."
