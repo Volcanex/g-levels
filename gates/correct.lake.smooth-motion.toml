@@ -1,0 +1,19 @@
+id = "correct.lake.smooth-motion"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+skill = "g-motion"
+principle = "Every cube on screen moves smoothly through every change of view: nothing jumps, pops in or out, or is thrown across the screen, whether it is the cube you clicked, one leaving or one arriving."
+guidance = "Ease every departure and arrival over a bounded distance and a fixed time (smoothstep, never a per-frame multiplier, which runs away exponentially). Shrink a leaving cube across its whole departure, not in its last frames. Let what a zoom reveals come out of the cube zoomed into. Never re-solve the layout from positions still in flight: a new target mid-move jumps the whole map. Check every node, not only the clicked one."
+pass = "met: sampled against the page's own clock through a zoom in, a second zoom in, a zoom out, a zoom out to the top, a regroup and idle drift, no node moves more than three times faster than the frames around it (above 6 px a frame), none moves faster than 45 px a frame, none changes size more than three times faster than around it, and none appears or vanishes above 3 px. attempted: never; any fault is named with its frame and node."
+remediation = "Find the frame and the node the sensor names. A whoosh is an unbounded or too-far departure; a whole-view jerk is a relayout or a camera target changing mid-move; a size jump is a fade compressed into too few frames. Fix the motion at its source, rerun, then watch it under correct.motion.rhythm."
+written_against = { model = "claude-opus-5-5", date = "2026-12-09" }
+
+[sensor]
+type = "command"
+run = "bash ${GLEVELS:-/home/gabriel/g-levels}/glevels/lake/check.sh {path} correct.lake.smooth-motion"
+cannot_run_exit = 2
+
+[origin]
+date = "2026-12-09"
+incident = "Gabriel asked for smoothness reviews of the lake zoom (2026-12-09). The zoom-continuity gate was met, because it watched only the clicked cube, while every departing cube was thrown 1,000 to 2,000 px off screen in a quarter of a second (an outward push that multiplied distance each frame) and the whole map jumped when faded nodes were freed and the layout re-solved mid-move."

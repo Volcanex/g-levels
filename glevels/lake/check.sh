@@ -15,6 +15,19 @@ case "$gate" in
   correct.lake.decoupled|correct.lake.kit-parts) exec node "$here/static.mjs" "$dir" "$gate" ;;
 esac
 command -v docker >/dev/null || { echo "no docker"; exit 2; }
+if [ "$gate" = correct.lake.smooth-motion ]; then
+  # Every node on screen, sampled through zooms in and out, a regroup and idle drift: no jerk, pop or throw.
+  key=$(cd "$dir" && find index.html lake os -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' \) -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+  cache="$dir/.lakecheck"; mkdir -p "$cache"
+  if [ "$(cat "$cache/smooth.key" 2>/dev/null)" != "$key" ]; then
+    cp "$here/smooth.py" "$cache/smooth.py"; rm -f "$cache/smooth.json"
+    docker run --rm -v "$dir":/w -w /w mcr.microsoft.com/playwright/python:v1.58.0-noble bash -c \
+      "pip install -q playwright==1.58.0 >/dev/null 2>&1 || exit 2; (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1; python3 -u .lakecheck/smooth.py" > "$cache/smooth.log" 2>&1
+    [ -f "$cache/smooth.json" ] || { echo "smoothness sensor crashed:"; tail -15 "$cache/smooth.log"; exit 2; }
+    echo "$key" > "$cache/smooth.key"
+  fi
+  exec python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["correct.lake.smooth-motion"]; print("correct.lake.smooth-motion:", r[0], "-", r[1]); sys.exit(0 if r[0]=="met" else 1)' "$cache/smooth.json"
+fi
 key=$(cd "$dir" && find index.html lake os -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' \) -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
 cache="$dir/.lakecheck"; mkdir -p "$cache"
 if [ "$(cat "$cache/key" 2>/dev/null)" != "$key" ]; then

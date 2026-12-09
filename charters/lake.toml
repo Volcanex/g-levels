@@ -60,6 +60,11 @@ paths = ["**"]
 blocking = true
 
 [[gates]]
+id = "correct.lake.smooth-motion"
+version = 1
+paths = ["**"]
+
+[[gates]]
 id = "correct.motion.rhythm"
 version = 1
 paths = ["viewer/index.html"]
