@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(args=ARGS); pg = b.new_page(viewport={'width': 1360, 'height': 960}, color_scheme='dark')
     pg.clock.install()
     pg.goto('http://localhost:8765/index.html')
-    pg.evaluate('window.__frames=0;const R=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>R(t=>{window.__frames++;cb(t)})')
+    pg.evaluate('window.__frames=0;const R=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>R(t=>{window.__frames++;cb(t)});0')  # ends in 0: a string that evaluates to a function is called by Playwright
     for _ in range(200):
         pg.clock.run_for(50)
         if pg.evaluate('!!window.lake'): break
