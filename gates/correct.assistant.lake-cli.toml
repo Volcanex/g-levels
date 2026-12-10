@@ -1,0 +1,25 @@
+id = "correct.assistant.lake-cli"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "When an org's data lake is sandboxed, every agent turn for a signed-in member of that org can run commands against it: a shell, real Python and file tools inside the org's box."
+guidance = """
+Owner rule (Gabriel, 2026-12-10): if the data lake is sandboxed, the Fasra agent always has CLI tool calling to it.
+A member turn in an org with a box goes to the agent inside that org's box (opencode since 2026-12-10), whose bash,
+read, write, edit, grep and glob tools and Python all run inside the box, with the whole lake (raw, snapshots, sources, uploads) readable and the person's work folder and the org's outputs
+writable. The confinement is the container (its mounts and no network), so the command itself is never whitelisted.
+Nothing a command prints is cut silently: long output is paged or kept in a file the agent can read on. Anonymous visitors on the hero get
+no box and keep their own limited turn.
+"""
+pass = "met: the runtime's lake-cli tests pass: a member turn with a box is sent to the agent in that box, the agent's shell and file tools are enabled and confined to the box paths, and a visitor turn never reaches a box. impossible: the runtime venv is missing here."
+remediation = "Find the path that built the turn without the box tools (routing in rt/respond.py, the agent config written by rt/agent.py, or box.enabled_for) and route member turns with a box through the agent. Never satisfy this by whitelisting commands or by giving the hero a box."
+written_against = { model = "claude-opus-5-5", date = "2026-12-10" }
+
+[sensor]
+type = "command"
+run = '''cd {repo}/os/runtime && { [ -x .venv/bin/python ] || { echo 'lake-cli: no runtime venv at os/runtime/.venv'; exit 75; }; } && PYTHONDONTWRITEBYTECODE=1 timeout 600 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_agent.py tests/test_box.py 2>&1 | tail -n 30; exit ${PIPESTATUS[0]}'''
+cannot_run_exit = 75
+
+[origin]
+date = "2026-12-10"
+incident = "Studio's assistant could only call a hand-picked list of Baseline reads from a Monty cage, so it could not look at the raw files a client's lake holds (GA4 cubes, ad exports, evidence). The owner made CLI access a rule."

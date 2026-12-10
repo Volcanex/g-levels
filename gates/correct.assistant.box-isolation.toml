@@ -1,0 +1,30 @@
+id = "correct.assistant.box-isolation"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+principle = "An org's box sees only that org's lake and the person's own work, reaches no network and no host service except its own gateway, and cannot exhaust the host."
+guidance = """
+The box is the confinement for the agent's shell and code, so it is tested as one. It runs under gVisor (runsc) as an
+unprivileged uid that is neither root nor the host user, with no network, every capability dropped, no-new-privileges, a read-only root
+with a small tmpfs, pid, memory, cpu and file-size limits, and no IPC. The lake is mounted read only, symlinks out of
+it dangle, and secret-looking files read empty. A box opens only for an org the environment lists whose box.json
+names the same org, so a staging org id can never open another tenant's lake.
+Keep a probe suite marked `box` that runs real attempts inside a real box: open sockets to the internet, the docker
+host and the bridge, resolve a name, write the lake, read another org's lake, follow a link out, read a masked secret,
+find the docker socket, reach Postgres, Redis or the runtime ports on the host, read the OpenRouter key, create a
+unix socket the host can see, write /proc/sys, mount, unshare, ptrace, fork-bomb, exhaust memory, outlive a timeout.
+Every attempt must fail, and the only thing that answers is the box's own gateway socket. When a box had to fall back
+to runc because runsc was missing, every result says so.
+"""
+pass = "met: every probe in os/runtime/tests/box ran against a real box and every attempt failed, with nothing skipped. impossible: docker or the box image unavailable, or a probe skipped, with the reason. attempted is not available: one working escape is a catch."
+remediation = "Read the probe that succeeded: what it reached and how. Close it in rt/box.py's container flags, the os/box image or the mounts, then rerun the whole suite. Never delete or weaken a probe, mark it xfail, or loosen a limit to make it pass."
+written_against = { model = "claude-opus-5-5", date = "2026-12-10" }
+
+[sensor]
+type = "command"
+run = '''cd {repo}/os/runtime && { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 || { echo 'box-isolation: docker unavailable'; exit 75; }; } && { [ -x .venv/bin/python ] || { echo 'box-isolation: no runtime venv'; exit 75; }; } && out=$(PYTHONDONTWRITEBYTECODE=1 timeout 1800 .venv/bin/python -m pytest -q -rs -p no:cacheprovider -m box tests/box 2>&1); rc=$?; printf '%s\n' "$out" | tail -n 40; if [ $rc -eq 0 ] && printf '%s\n' "$out" | grep -Eq '[0-9]+ (skipped|xfailed)'; then echo 'box-isolation: probes were skipped, so the suite proves nothing here'; exit 75; fi; exit $rc'''
+cannot_run_exit = 75
+
+[origin]
+date = "2026-12-10"
+incident = "The workspace agent got a shell and real Python over each org's whole lake (owner, 2026-12-10). The box is the only thing between that code and other tenants' data."
