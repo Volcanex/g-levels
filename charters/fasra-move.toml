@@ -32,3 +32,27 @@ id = "correct.fasra.baseline-unchanged"
 version = 1
 paths = ["Caddyfile", "site/studio/legacy/**", "convert/**"]
 blocking = true
+
+[[gates]]
+# Added 2026-12-12 for the Baseline-style onboarding rebuild: parity counts what a screen does, this holds how it looks.
+id = "correct.fasra.look-parity"
+version = 1
+paths = ["site/studio/onboarding/**", "convert/onboarding/**"]
+blocking = true
+
+[[gates]]
+# Added 2026-12-12: a change aimed at some Studio screens leaves every other one as it was.
+id = "correct.fasra.studio-scope-held"
+version = 1
+paths = ["site/studio/**", "site/os/ui/**", "site/os/kit/**", "site/fasra.css"]
+blocking = true
+
+# Proposed: Gabriel's brief on 2026-12-12 fixes the layout of the onboarding views and the homepage hero to Baseline's proven
+# screens ("The views should look really similar in terms of graphics, size etc"), so there are no layouts to generate.
+[[proposed_exceptions]]
+gate = "design.ui.layout-ideas"
+paths = ["site/studio/onboarding/**", "site/index.html", "site/home/**"]
+reason = "The layout is Baseline's proven onboarding and homepage hero, ported on Gabriel's instruction of 2026-12-12. correct.fasra.look-parity holds the port to it instead."
+review = "2027-01-12"
+status = "awaiting Gabriel's approval"
+proposed_by = "claude-opus-5-5 (onboarding rebuild, 2026-12-12)"

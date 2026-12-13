@@ -1,0 +1,51 @@
+id = "correct.fasra.look-parity"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+skill = "fasra-convert"
+principle = "A screen moved from Baseline into Fasra keeps the old screen's sizes and graphics: the same composition, headline and number sizes, widths, density and pictures (site favicons, real engine logos, section icons), with only the colours, type faces and parts changed to Fasra's. A proven screen is ported, not reinterpreted."
+guidance = """
+Load fasra-convert and g-spacing. Before building, take the old screen's screenshots at the widths and themes the new one
+will be judged at (1440 or 1280, and 390, light and dark): from old.baselinelabs.ai, from Baseline's mocked Playwright
+harness (legacy/tests/playwright/test_onboarding_results.py Mock and Session) or from a stand-in. Never spend real money
+for them. Measure what you can (box widths, font sizes, tile heights, gaps) and build against those numbers with Fasra's
+tokens and parts. Every picture the old screen had comes back as Fasra's own equivalent. A site favicon stays the favicon
+(the /api/geo/icons trick over a letter), an engine stays its real logo, a section icon becomes a Phosphor glyph and the
+mascot becomes a riso rich icon or nothing. Then take the new screen at the same widths and themes, set each pair side by
+side at the same scale, and fix what differs in size or composition before handing in.
+"""
+pass = "met: every new screenshot has its old twin at the same width and theme, and the reviewer, looking at each pair side by side, finds the same composition, sizes within about 10 percent (headline, lede, key numbers, column and card widths, tile heights), the same density and every old picture back in Fasra's form. attempted: pairs are missing or the reviewer names size or graphic gaps, each with the pair and place, that the change did not close."
+remediation = "Open the pair the reviewer named, measure the old element (devtools box, font size), and make the new one match with Fasra's tokens and parts: a size, a width, a gap, a missing logo or favicon. Never change the old screenshot. A difference kept on purpose (a Fasra rule such as the serif only on titles, or no mascot) is named in the note with the rule it follows."
+written_against = { model = "claude-opus-5-5", date = "2026-12-12" }
+
+[sensor]
+# Review only. The pairs come from two different systems (Baseline and Fasra), so no pixel diff applies.
+# The mechanical half is the pairing: every new shot must have its old twin, by name, at the same width and theme.
+type = "review"
+rubric = """
+You did not build this.
+1. Get the old and new screenshot directories. Pair them by screen, width and theme. A new screenshot with no old twin,
+   or a state the old screen had with no new shot, is a gap.
+2. Open each pair side by side at full size. Compare, in order: composition (what sits where, section order), the
+   headline and lede sizes, the size of key numbers and scores, the main column and card widths, tile heights and
+   gaps, density (how much fits above the fold at 1440 and at 390), and pictures: favicons, engine logos, section icons,
+   the mascot's place.
+3. A size off by more than about 10 percent, a missing picture, a denser or sparser screen, or a section moved is a
+   catch, named with the pair and the place. Fasra's own colours, faces, radius and parts are expected and are not
+   catches. George anywhere is a catch (correct.fasra.no-george).
+4. Check the new screen is still Fasra: no Baseline colour, no Baseline wording, the serif on titles only.
+"""
+
+[origin]
+date = "2026-12-12"
+incident = "Gabriel and Chris asked for Baseline's onboarding back on fasra.ai: 'The views should look really similar in terms of graphics, size etc but colours and design language is like the new Fasra.ai.' Studio's port of getting-started and results passed correct.fasra.conversion-parity at about 96 percent of capabilities, yet looked like a different screen: denser and smaller type, no engine logos, no competitor favicons, no section icons, inside the full Studio rail. The parity gate counts what a screen does, never how it looks, so nothing caught it."
+
+[validation]
+date = "2026-12-12"
+sensor = "a reviewer agent that did not build the screens, given old Baseline shots (legacy Playwright harness and stand-in) and new Fasra shots (convert/onboarding stand-in, measure.py) paired by state, width and theme, with the rubric above"
+cases = [
+  "original: Studio's first port of the onboarding results, inside the full rail -> attempted. Main column 880px against Baseline's 1040, score tiles 210px wide against 251, scores 18px against 25, no engine logos, no competitor favicons",
+  "related: round two of the rebuild -> attempted. A 208px plug rich icon on the plugin card and a 140px easel on the nothing-ran card, where Baseline's had none or a small mark, and the WordPress callout lost its tinted box",
+  "related: round three -> attempted. Running tiles 17 percent taller (the running line wrapped), a flat zero box and blocked panel where Baseline sinks them, the plugin card leading with the walk instead of Install",
+  "clean: round four, the merged onboarding results -> met. Column, tiles, scores, section order and sunk boxes within about 10 percent across twelve pairs, with six kept differences each named with its rule (ReportPage's title, no accent edges, one tag per tile, Baseline's withheld-score headline, the crawler's real name, no picture where Baseline had none)",
+]

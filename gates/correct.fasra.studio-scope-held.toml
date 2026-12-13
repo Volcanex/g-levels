@@ -1,0 +1,46 @@
+id = "correct.fasra.studio-scope-held"
+version = 1
+kind = "correcting"
+trigger = "milestone"
+principle = "A change aimed at some of Fasra Studio's screens leaves every other Studio screen exactly as it was. Members see nothing move that the change did not set out to move."
+guidance = """
+Before the first edit under site/studio or site/os, take Studio's own screenshots into a before directory with
+`python3 os/dev/studio-look.py --shots BEFORE` (it starts the stand-in itself) and keep them. Write down the screens the
+change means to touch. After the change, take the same set into an after directory the same way and run
+`python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shotdiff.py BEFORE AFTER`. Every changed pair outside the declared
+screens is a lead to open. A change to a shared part (the frame, the kit, fasra.css) shows up on many screens at once, so
+take the before set from the same commit the change branches from, never from an older run.
+"""
+pass = "met: the before set predates the first edit, every before shot has an after twin, and the reviewer looked at every pair shotdiff shows as changed and finds each one is either in the declared scope or visually identical (sub-pixel noise from fonts or timestamps). attempted: a screen outside the scope changed in a way the reviewer could see, named with the pair, or the after set is missing shots."
+remediation = "Open the changed pair outside the scope and find what moved: a frame flag that caught more routes than meant, a kit part whose default changed, a shared token. Scope the change to its screens (a route flag, a part variant, a page class) and retake the after set. Never retake the before set or drop a screenshot to make a pair go away."
+written_against = { model = "claude-opus-5-5", date = "2026-12-12" }
+
+[sensor]
+# Review only, like correct.kit.studio-unchanged: shotdiff.py needs two directories glevels check cannot supply.
+type = "review"
+rubric = """
+You did not do this work.
+1. Get BEFORE, AFTER and the declared list of screens. Check BEFORE was taken from the change's base commit (file
+   times or the note) and AFTER from its head.
+2. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shotdiff.py BEFORE AFTER`. Exit 2: impossible with its reason.
+   Every "missing after" is a gap.
+3. For every changed pair, decide in scope or out. Open every out-of-scope pair side by side at full size. Anything a
+   member would see (a moved edge, a new bar, a lost rail, another colour, a different font size) is a catch. Text
+   antialiasing and a clock or relative date are noise.
+4. Open three in-scope pairs too, to confirm the shots really show the change (a set that never rendered the changed
+   screens proves nothing).
+"""
+
+[origin]
+date = "2026-12-12"
+incident = "Gabriel, starting the Baseline-style onboarding rebuild: 'NOW WE ARE NOT BREAKING THE STUDIO FASRA. We are just making the onboarding more like it used to be.' The rebuild adds a focus frame (no rail) to getting-started, results and sign-up, and new kit parts. A frame flag or a kit default that reaches further than meant would change every member's Studio, and no gate compared Fasra Studio's screens before and after a change (correct.kit.studio-unchanged covers g-studio, another product)."
+
+[validation]
+date = "2026-12-12"
+sensor = "os/dev/studio-look.py --shots (30 screens, 1440 and 390, light and dark), then glevels/shotdiff.py BEFORE AFTER, with a second BEFORE as the noise floor (a shot counts as changed above twice its before-to-before change)"
+cases = [
+  "original: the focus frame's flag widened to every route (app.js, at.page) in a throwaway tree off the rebuild's head -> caught, 107 of 120 shots above noise, the rail gone from every screen",
+  "related: a kit default drifting, Panel's padding 4px larger (ui.css .ui-panel) -> caught, 101 of 120 above noise",
+  "clean: the merged onboarding and Studio Home rebuild (gsp-fasra f34eacc7d) -> met, 24 of 120 above noise. Home's report cards and the sign-in title (Sign in to Fasra, no product name after Fasra) were in scope. The other 20 were sub-pixel text or the rail's last icon, with no difference above 24 levels except one line on sign-in and register",
+  "clean: rounds three to five of the onboarding results, with kit and token changes (gsp-fasra 4354ad925: Placeholder's count, the running ScoreTile line, a sunk box in a section card, wells stepping up on a sunk ground, Panel tones) -> met, 9 of 120 above noise against main, every one a clock (4h ago against 3h ago, 17:04 against 19:32), theme-button antialiasing or the rail's last icon at the fold",
+]
