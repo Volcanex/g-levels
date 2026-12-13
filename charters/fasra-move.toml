@@ -47,12 +47,12 @@ version = 1
 paths = ["site/studio/**", "site/os/ui/**", "site/os/kit/**", "site/fasra.css"]
 blocking = true
 
-# Proposed: Gabriel's brief on 2026-12-12 fixes the layout of the onboarding views and the homepage hero to Baseline's proven
+# Gabriel's brief on 2026-12-12 fixes the layout of the onboarding views and the homepage hero to Baseline's proven
 # screens ("The views should look really similar in terms of graphics, size etc"), so there are no layouts to generate.
-[[proposed_exceptions]]
+# Proposed that day and approved on 2026-12-13 ("Do it all", to a list whose first item was this waiver).
+[[exceptions]]
 gate = "design.ui.layout-ideas"
 paths = ["site/studio/onboarding/**", "site/index.html", "site/home/**"]
 reason = "The layout is Baseline's proven onboarding and homepage hero, ported on Gabriel's instruction of 2026-12-12. correct.fasra.look-parity holds the port to it instead."
 review = "2027-01-12"
-status = "awaiting Gabriel's approval"
-proposed_by = "claude-opus-5-5 (onboarding rebuild, 2026-12-12)"
+approved_by = "Gabriel"
