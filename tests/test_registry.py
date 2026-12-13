@@ -138,6 +138,17 @@ def test_a_shared_parent_never_undoes_a_tied_charters_entry():
     assert {e["id"] for e in registry.in_scope(Path("/x/r"), "new/x", charters)[1]} == {"g", "h"}
 
 
+def test_a_deeper_charter_on_another_branch_never_silences_a_sibling():
+    # fasra-chat (six deep) hid fasra-move and fasra-ui (five deep) in gsp-fasra from 2026-12-03 to 2026-12-12.
+    charters = {"base": {"id": "base", "repos": ["*"]},
+                "site": {"id": "site", "repos": ["r"], "extends": ["base"], "gates": [{"id": "s", "version": 1}]},
+                "assist": {"id": "assist", "repos": ["r"], "extends": ["site"]},
+                "chat": {"id": "chat", "repos": ["r"], "extends": ["assist"], "gates": [{"id": "c", "version": 1}]},
+                "move": {"id": "move", "repos": ["r"], "extends": ["site"], "gates": [{"id": "m", "version": 1}]}}
+    assert sorted(registry.charters_for("r", charters)) == ["chat", "move"]
+    assert {e["id"] for e in registry.in_scope(Path("/x/r"), "", charters)[1]} == {"s", "c", "m"}
+
+
 def test_lint_refuses_tied_charters_that_pin_the_same_gate():
     gid = "correct.secrets.git-history"
     pin = {"id": gid, "version": GATES[gid]["version"]}

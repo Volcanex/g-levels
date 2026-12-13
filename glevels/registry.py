@@ -127,14 +127,16 @@ def chain(charter_id, charters):
 def charters_for(repo_name, charters, repo=None):
     """Every narrowest charter naming this repo, else those whose dirs name this directory, else the one
     that covers every repo. Two charters can tie (g-engine for v2/, g-engine-3 for v3/): both hold, and
-    each gate's paths say where it fires. Picking one would silence the other's gates."""
+    each gate's paths say where it fires. Picking one would silence the other's gates. Narrowest means no
+    descendant of it names the repo too: fasra-move and fasra-chat sit on separate branches at different
+    depths, and the deeper one is no narrower than the other."""
     named = [c for c in charters.values() if repo_name in c.get("repos", [])]
     if repo is not None:
         named += [c for c in charters.values() if c not in named and any(len(g.parts) == len(Path(repo).parts)
                   and fnmatch.fnmatch(str(repo), str(g)) for g in _dir_globs(c))]
     if named:
-        depth = max(len(chain(c["id"], charters)) for c in named)
-        return [c["id"] for c in named if len(chain(c["id"], charters)) == depth]
+        wider = {a["id"] for c in named for a in chain(c["id"], charters)[:-1]}
+        return [c["id"] for c in named if c["id"] not in wider]
     wild = [c for c in charters.values() if "*" in c.get("repos", [])]
     return [wild[0]["id"]] if wild else []
 
