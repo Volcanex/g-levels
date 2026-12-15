@@ -9,7 +9,8 @@ config file:
     ledger = "~/.local/state/glevels/fasra.jsonl"
     base = ["g-system"]                    # charters every repo of the instance holds
     repos = ["~/*"]                        # checkouts whose declarations lint and the project views read
-    alert = "some-command"                 # run on every waiver: GLEVELS_ALERT_TITLE/BODY in env, body on stdin
+    alert = "{here}/alert"                 # run on every waiver: GLEVELS_ALERT_TITLE/BODY in env, both on stdin;
+                                           # {here} is the directory of the config file that set it
     charters = ["fasra-site"]              # repo config only: the charters this repo holds
     [auto_waive]                           # when a gate waives itself, with an alert
     crash_loop = 3                         # the sensor could not run this many times in a row
@@ -18,6 +19,8 @@ config file:
     [env]                                  # handed to every sensor, ~ expanded
     GLOOM_SRC = "~/g-loom"
 
+Relative paths are from the directory the config file really lives in (or the repo root, for a repo
+config), so an instance can keep its config beside its pack and symlink it into ~/.config.
 Found at GLEVELS_CONFIG, else <repo>/.glevels/config.toml laid over ~/.config/glevels/config.toml.
 A repo config naming another instance than the user's keeps only the user's `alert`: a client repo
 runs its own packs and ledger on the operator's machine without inheriting anything else.
@@ -170,7 +173,9 @@ def load(repo=None):
     merged, bases = {}, {}
     for path, doc in layers:
         cfg.sources.append(str(path))
-        base = Path(repo) if path.name == "config.toml" and path.parent.name == ".glevels" else path.parent
+        # Relative paths in a repo config are from the repo root; in any other config from the directory
+        # the file really lives in (a symlinked ~/.config/glevels/config.toml points into the instance repo).
+        base = Path(repo) if path.parent.name == ".glevels" and repo is not None else path.resolve().parent
         for k, v in doc.items():
             if k in ("env", "auto_waive"):
                 merged.setdefault(k, {}).update(v)
@@ -179,8 +184,8 @@ def load(repo=None):
                 bases[k] = base
     cfg.instance = merged.get("instance", "default")
     cfg.base = list(merged.get("base", []))
-    cfg.repos = [str(expand(x)) for x in merged.get("repos", [])]
-    cfg.alert = merged.get("alert", "")
+    cfg.repos = [os.path.normpath(expand(x, bases.get("repos"))) for x in merged.get("repos", [])]
+    cfg.alert = merged.get("alert", "").replace("{here}", str(bases.get("alert", "")))
     cfg.charters = merged.get("charters")
     cfg.env = merged.get("env", {})
     cfg.auto_waive.update(merged.get("auto_waive", {}))
