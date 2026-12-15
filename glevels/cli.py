@@ -424,7 +424,10 @@ def cmd_unwaive(a):
 
 
 def cmd_waivers(a):
-    live = waivers.listing(rows(), a.repo_name)
+    name = a.repo_name
+    if name and Path(name).is_dir():
+        name = repo_name(registry.repo_of(Path(name).resolve()))
+    live = waivers.listing(rows(), name)
     if not live:
         print("no live waivers")
     for r in live:
@@ -731,7 +734,7 @@ def main():
     p.add_argument("--by", default=os.environ.get("GLEVELS_BY", "agent"))
     p.set_defaults(f=cmd_unwaive)
     p = sub.add_parser("waivers", help="every live waiver, manual and automatic")
-    p.add_argument("--repo", dest="repo_name", help="one repo by name")
+    p.add_argument("--repo", dest="repo_name", help="one repo, by name or checkout path")
     p.set_defaults(f=cmd_waivers)
     p = sub.add_parser("pack", help="list the loaded rule packs, or vendor one into a repo")
     p.add_argument("action", choices=("list", "vendor"))

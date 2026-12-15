@@ -234,3 +234,12 @@ def test_a_missing_command_is_impossible_not_a_catch(tmp_path):
     from glevels.cli import run_sensor
     assert run_sensor({"sensor": {"run": "./.venv/bin/python -c pass"}}, {}, tmp_path, "")[0] == "impossible"
     assert run_sensor({"sensor": {"run": "exit 1"}}, {}, tmp_path, "")[0] == "caught"
+
+
+def test_waivers_takes_a_checkout_path(instance):
+    tmp, repo = instance
+    commit(repo, "FAIL", "broken")
+    out = glevels("waive", "correct.demo.flag", "--repo", ".", "--reason", "known and tracked", cwd=repo)
+    assert out.returncode == 0, out.stderr
+    listed = glevels("waivers", "--repo", ".", cwd=repo).stdout
+    assert "correct.demo.flag" in listed and "known and tracked" in listed
