@@ -1,6 +1,6 @@
 [project]
 name = "g-levels"
-version = "1.0.3"
+version = "1.0.4"
 description = "Gates and charters for agentic development: checks that stop a class of flaw from recurring, scoped by charters, with results recorded"
 requires-python = ">=3.11"
 dependencies = []

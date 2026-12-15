@@ -243,3 +243,10 @@ def test_waivers_takes_a_checkout_path(instance):
     assert out.returncode == 0, out.stderr
     listed = glevels("waivers", "--repo", ".", cwd=repo).stdout
     assert "correct.demo.flag" in listed and "known and tracked" in listed
+
+
+def test_a_hung_sensor_is_stopped_and_impossible(tmp_path):
+    from glevels import cli
+    gate = {"sensor": {"run": "sleep 30 & sleep 30", "timeout": 1}}
+    result, out = cli.run_sensor(gate, {}, tmp_path, "")
+    assert result == "impossible" and "timed out" in out

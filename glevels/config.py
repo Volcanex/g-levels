@@ -16,6 +16,8 @@ config file:
     crash_loop = 3                         # the sensor could not run this many times in a row
     same_fault = 3                         # the same fault across this many different commits
     days = 7                               # how long an automatic waiver lasts (a new gate version ends it)
+    [gate]
+    sensor_timeout = 1200                  # seconds before a sensor is stopped and counted impossible
     [env]                                  # handed to every sensor, ~ and {here} expanded
     GLOOM_SRC = "{here}/../../g-loom"
 
@@ -89,6 +91,7 @@ class Config:
     charters: list = None
     auto_waive: dict = field(default_factory=lambda: dict(AUTO_WAIVE))
     env: dict = field(default_factory=dict)
+    gate: dict = field(default_factory=lambda: {"sensor_timeout": 1200})
     sources: list = field(default_factory=list)
     problems: list = field(default_factory=list)
     repo: Path = None
@@ -179,7 +182,7 @@ def load(repo=None):
         for k, v in doc.items():
             if k == "env":
                 merged.setdefault(k, {}).update({n: str(x).replace("{here}", str(base)) for n, x in v.items()})
-            elif k == "auto_waive":
+            elif k in ("auto_waive", "gate"):
                 merged.setdefault(k, {}).update(v)
             else:
                 merged[k] = v
@@ -191,6 +194,7 @@ def load(repo=None):
     cfg.charters = merged.get("charters")
     cfg.env = merged.get("env", {})
     cfg.auto_waive.update(merged.get("auto_waive", {}))
+    cfg.gate.update(merged.get("gate", {}))
 
     legacy = os.environ.get("GLEVELS_ROOT")
     checkout = False
