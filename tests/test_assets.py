@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -159,7 +160,9 @@ def test_optional_detector_filters_and_reports_failure_once(monkeypatch):
 def browser_available():
     if not shutil.which("node"):
         return False
-    result = subprocess.run(["node", "-e", "const p=require('/home/gabriel/g-design/node_modules/playwright');process.exit(require('fs').existsSync(p.chromium.executablePath())?0:1)"], capture_output=True)
+    if not os.environ.get("GDESIGN"):
+        return False
+    result = subprocess.run(["node", "-e", "const p=require(process.env.GDESIGN+'/node_modules/playwright');process.exit(require('fs').existsSync(p.chromium.executablePath())?0:1)"], capture_output=True)
     return result.returncode == 0
 
 

@@ -282,7 +282,7 @@ def test_rendered_url_uses_real_chromium(tmp_path, site):
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
-const require = createRequire(path.join(process.env.GDESIGN || '/home/gabriel/g-design', 'package.json'));
+const require = createRequire(path.join(process.env.GDESIGN || '/nonexistent', 'package.json'));
 const { chromium } = require('playwright');
 process.exit(fs.existsSync(chromium.executablePath()) ? 0 : 1);
 '''], capture_output=True, text=True)

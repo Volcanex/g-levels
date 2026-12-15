@@ -1,5 +1,6 @@
 """The system sensor must catch the bad fixture and leave house components quiet."""
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -19,7 +20,7 @@ def renders(tmp_path_factory):
     if not shutil.which("node"):
         pytest.skip("node is not installed")
     browser = subprocess.run(["node", "-e",
-                              "const p=require('/home/gabriel/g-design/node_modules/playwright');"
+                              "const p=require((process.env.GDESIGN||'/nonexistent')+'/node_modules/playwright');"
                               "require('fs').accessSync(p.chromium.executablePath())"], capture_output=True)
     if browser.returncode:
         pytest.skip("Playwright or its Chromium is not installed")
@@ -118,8 +119,8 @@ def test_house_components_and_unlocated_source_are_leads(evidence):
 
 
 def test_docs_cards_keep_relative_assets(tmp_path):
-    profiles = json.loads((ROOT / "glevels/systems.json").read_text())
-    file = "/home/gabriel/g-design/apps/docs/components/buttons.card.html"
+    profiles = onsystem.load_profiles()
+    file = os.path.join(os.environ.get("GDESIGN", "/nonexistent"), "apps/docs/components/buttons.card.html")
     if not Path(file).is_file():
         pytest.skip("g-design docs are not installed")
     urls, servers = onsystem.targets([file], tmp_path, profiles)
