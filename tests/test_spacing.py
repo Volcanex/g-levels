@@ -20,7 +20,7 @@ FIXTURES = Path(__file__).parent / "fixtures-spacing"
 def render(tmp_path_factory):
     if not shutil.which("node"):
         pytest.skip("node is not installed")
-    gdesign = Path(os.environ.get("GDESIGN", "/home/gabriel/g-design"))
+    gdesign = Path(os.environ.get("GDESIGN", "/nonexistent"))
     if not (gdesign / "node_modules/playwright/package.json").is_file():
         pytest.skip("g-design Playwright is not installed")
     browser = subprocess.run(["node", "-e", "console.log(require('playwright').chromium.executablePath())"],

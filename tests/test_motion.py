@@ -191,7 +191,7 @@ def browser_available():
         if motion.free_mb() < motion.MIN_FREE_MB:
             pytest.skip('not enough memory to launch Chromium')
         try:
-            p = subprocess.run(['node', '-e', 'const r=require("module").createRequire("/home/gabriel/g-design/package.json");'
+            p = subprocess.run(['node', '-e', 'const r=require("module").createRequire(require("path").join(process.env.GDESIGN||"/nonexistent","package.json"));'
                                 'r("playwright").chromium.launch().then(async b=>{await b.close()}).catch(e=>{console.error(String(e));process.exit(2)})'],
                                capture_output=True, text=True, timeout=45)
         except subprocess.TimeoutExpired:

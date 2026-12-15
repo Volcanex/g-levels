@@ -150,11 +150,12 @@ def test_real_browser_walk_evidence(tmp_path):
     probe = subprocess.run(["node", "--input-type=module", "-e", '''
         import { createRequire } from "node:module";
         import path from "node:path";
-        const GDESIGN = process.env.GDESIGN || "/home/gabriel/g-design";
+        const GDESIGN = process.env.GDESIGN || "/nonexistent";
         const require = createRequire(path.join(GDESIGN, "package.json"));
         console.log(require("playwright").chromium.executablePath());
     '''], capture_output=True, text=True)
-    assert probe.returncode == 0, probe.stderr
+    if probe.returncode:
+        pytest.skip("Playwright is not installed (set GDESIGN): " + probe.stderr[-200:])
     if not Path(probe.stdout.strip()).is_file():
         pytest.skip("Chromium is missing")
     engine = SCRIPT.with_name("walk.mjs")

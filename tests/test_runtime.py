@@ -27,7 +27,7 @@ def browser_available():
     check = subprocess.run(["node", "-e", """
 const {createRequire} = require('node:module');
 const path = require('node:path');
-const req = createRequire(path.join(process.env.GDESIGN || '/home/gabriel/g-design', 'package.json'));
+const req = createRequire(path.join(process.env.GDESIGN || '/nonexistent', 'package.json'));
 const {chromium} = req('playwright');
 process.exit(require('node:fs').existsSync(chromium.executablePath()) ? 0 : 1);
 """], capture_output=True, text=True)
