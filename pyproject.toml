@@ -34,7 +34,7 @@ glevels = ["*.mjs", "*.json", "rules/**/*", "lake/*", "lake/**/*", "adapters/*",
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["browser: launches a real browser"]
+markers = ["browser: launches a real browser", "instance_rules: needs the gp pack beside this checkout"]
 
 [[tool.gcore.connects]]
 to = "g-site"

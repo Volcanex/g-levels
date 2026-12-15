@@ -1,0 +1,17 @@
+id = "g-system"
+title = "The base charter: what every repo of every instance holds"
+# An instance names its own base (config `base`), which extends this one.
+principles = [
+  "Nothing secret reaches git or argv.",
+]
+
+[[gates]]
+id = "correct.secrets.git-history"
+version = 1
+blocking = true
+
+[[gates]]
+id = "correct.secrets.argv"
+version = 1
+blocking = true
+

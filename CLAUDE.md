@@ -1,18 +1,48 @@
 # g-levels
 
-**Owner:** Gabriel Penman **Host:** h **CLI:** `glevels` (or `python3 -m glevels`) **No service, no deps**
+**Owner:** Gabriel Penman **CLI:** `glevels` (or `python3 -m glevels`) **No service, no deps** **Release:** tags `vX.Y.Z`
 
-The registry for the making ladder: gates (L2), charters (L3), the results they
-produce. The theory is in Volcanex/g-research
+The engine for the making ladder: gates (L2), charters (L3), the results they produce. It is a
+library: pip-installable, versioned by tag, knowing no person, host or product. Rules come in packs
+and an instance config says which packs, which ledger and which alert. This repo ships the engine
+and the core pack. Gabriel's rules are the `gp` pack in `gp-core/levels` (with his instance config,
+`gp-core/levels/config.toml`); Fasra's are the `fasra` pack in `f-core/levels`, vendored into
+gsp-fasra at `.glevels/packs/fasra`. The theory is in Volcanex/g-research
 (`pieces/making-ladder.md`). The framework itself is the g-levels skill
 (`gp-core/skills/g-levels/SKILL.md`). The explainer is gabrielpenman.com/charter.
 
+## Instances, packs and membership
+
+- **Config** (`glevels/config.py`): `GLEVELS_CONFIG`, else `<repo>/.glevels/config.toml` over
+  `~/.config/glevels/config.toml`. Keys: `instance`, `packs`, `pack_paths`, `ledger`, `base`,
+  `repos`, `alert`, `[auto_waive]`, `[env]` (handed to every sensor). Relative paths are from where
+  the config file really lives; `{here}` is that directory. A repo config naming another instance
+  keeps only the operator's `alert`, so a client repo runs its own rules on Gabriel's machines.
+  `glevels pack list` shows what loaded.
+- **Packs**: a directory with `pack.toml` (name, version), `gates/`, `charters/`, optional
+  `sensors/` (`{pack}/sensors/x.py` in a gate command) and `systems.json` (house systems for
+  on-system, passed as `GLEVELS_SYSTEMS`). `core` is `glevels/rules/` here: the ui, ux, product,
+  delivery, security, secrets, copy, motion, render, assets, data, repo, web, video and loom gates
+  and the `g-system`, `look` and `delivery` charters. A named pack is found in `GLEVELS_PACK_PATHS`,
+  `<repo>/.glevels/packs/<name>`, the config's `pack_paths`, then installed `glevels.packs` entry
+  points. Two packs defining one id is a lint problem. `glevels pack vendor SRC DEST` copies a pack
+  into a repo with a VENDOR.json (source, version, sha, file hashes).
+- **Membership is declared by the repo**: `charters = [...]` in `.glevels/config.toml`, or in
+  pyproject `[tool.glevels]` / `[tool.gcore]`. A repo that declares only `[tool.gcore] design` holds
+  `look`. A charter's old `repos = [...]` list still works for a repo that declares nothing, and
+  lint says to move it. The config's `base` charters hold on every repo (Gabriel's is `gp-system`,
+  which extends core's `g-system`). Lint reads the declarations of every checkout the `repos` globs
+  reach and warns about a charter no repo declares.
+- **Sensor commands** may use `{python}` (the engine's interpreter: `{python} -m glevels.spacing`)
+  and `{pack}`; sensors get `GLEVELS`, `GLEVELS_PACK`, `GLEVELS_REPO`, `GLEVELS_INSTANCE` and the
+  config's `[env]`. Instance paths (g-design, g-runner, g-loom, a sibling checkout) come only from
+  `[env]`; a sensor missing one reports impossible (exit 2), never a guessed path.
+
 ## Layout
 
-- `gates/<id>.toml`: one gate per file. Shared by every charter that pins it.
-- `charters/<id>.toml`: scope (`repos`, per-gate `paths`), principles, the gates it
-  pins by version, which block, and exceptions. `g-system` covers every repo.
-  A narrower charter `extends` it and wins per gate.
+- `glevels/rules/gates/<id>.toml`: one core gate per file. Shared by every charter that pins it.
+- `glevels/rules/charters/<id>.toml`: principles, the gates it pins by version, per-gate `paths`,
+  which block, and exceptions. A narrower charter `extends` a broader one and wins per gate.
   Every charter that names a repo holds there unless a charter that extends it names the repo
   too (g-engine for `v2/` and g-engine-3 for `v3/`, fasra-chat, fasra-move and fasra-ui in
   gsp-fasra), each gate firing on its own `paths`. Depth alone decides nothing. Lint refuses
@@ -126,7 +156,7 @@ produce. The theory is in Volcanex/g-research
   tunnel owned by the measurement process; other devices need a reachable HTTPS URL.
   Existing Local Network Access and background-throttling flags apply only to this
   instance. Never touch Gabriel's own Chrome. Phone pairing is manual:
-  `python3 /home/gabriel/g-runner/bin/g-run --pair iphone`; open that link in Safari,
+  `$GRUNNER --pair iphone`; open that link in Safari,
   keep the tab in front and the screen on.
 - `glevels/contentpiece.py`: the sensor for `correct.content.recipe-recorded`, checking each content-lab piece
   (`~/content-lab/pieces/<id>/`) against the lab's CONTRACT.md. The `content` charter scopes that lab by `dirs` and holds
@@ -137,16 +167,46 @@ produce. The theory is in Volcanex/g-research
 - Retiring a charter or gate: add `retired = { date, by, reason, replaced_by }` (`replaced_by` a gate id or
   "none"), never delete the file. Scope, status and briefs skip it, and lint holds it to that record and refuses a live
   charter pinning a retired gate. First use: fasra-admin and its two gates (2026-12-02, the G-Studio bridge left).
-- The `g-content` charter is the G-System's own recipe library (`/home/gabriel/g-content`), separate from the
+- The `g-content` charter is the G-System's own recipe library (`$G_CONTENT`), separate from the
   Baseline content lab above. Its provenance sensor lives in that checkout (`bin/g-content check --sensor`), and
   its judge records every pinned gate against the piece folder, `library/<recipe>/<piece-id>`.
 - `glevels/idcast.py`: the shader-source sensor for `correct.engine.interpolated-id`, an
   int()/uint() cast of an unrounded vertex attribute in TSL node code.
-- `var/results.jsonl`: the results log. Gitignored, because notes can carry private
-  incident detail. Set `GLEVELS_LOG` to write elsewhere.
+- The ledger: the config's `ledger` (default `~/.local/state/glevels/<instance>.jsonl`; Gabriel's
+  stays at `g-levels/var/results.jsonl`, gitignored). One per instance: Fasra's results never land
+  in Gabriel's. `GLEVELS_LOG` overrides it.
+
+## Gates run themselves: glevels gate
+
+    glevels gate --repo . --blocking                    what a deploy runs: every blocking gate
+    glevels gate --repo . --blocking --changed A..B     what the pre-push hook runs: gates whose paths the push touches
+
+`gate` reads the repo's declared charters and runs over whole inputs: every page in
+`.glevels/pages.json`, every tracked file the gate's paths match, so "no inputs" cannot hide a
+gate. `impossible` on a blocking gate blocks, like `caught`. A `met` is reused for the same git tree,
+so a push hook and the deploy after it run once. Review-only gates are listed, not run (they need
+an independent reviewer). Exit 0 clear, 1 blocked, 2 config error. Where it is wired: g-studio's
+`.githooks/pre-push` and `deploy/h2/install-host.sh` (`deploy/h2/gate.sh`); gsp-fasra's
+`os/dev/stage promote` and its `.github/workflows/glevels.yml`.
+
+**Override, never silent.** Gates must be able to run automatically, and the orchestrator can
+overrule one when it is overkill:
+
+    glevels waive <gate> --repo . --reason "why"        this commit only (--days N, at most 30, for longer)
+    GLEVELS_SKIP="why" git push   (or the deploy)       waive every selected gate for this commit
+    glevels waivers / glevels unwaive <gate> --repo .   list / end them
+
+Every waiver is a ledger row with who and why, runs the instance alert (Gabriel's: the ntfy spine
+via `gp-core/levels/alert`), shows in gcommand /levels (`export.snapshot()["waivers"]`) and prints a
+line the agent must pass on in its report. A gate also waives itself, with an alert, when its
+sensor could not run 3 times in a row (crash loop) or the same fault was caught on 3 different
+commits in a row (diminishing returns); that lasts 7 days or until the gate's version changes
+(`[auto_waive]` in the config). A gate with `auto_waive = false` never waives itself. A standing
+waiver longer than 30 days is a charter exception Gabriel approves.
 
 ## Using it
 
+    glevels gate --repo . --blocking   the blocking gates over whole pages and files (see above)
     glevels check <path>          run every-run gates in scope (--all adds milestone and on-demand)
     glevels record <gate> <result> <path> --note "..."   report a review gate
     glevels status <path>         latest result per gate, silent ones flagged
@@ -240,7 +300,7 @@ These hold for every gate, in every charter.
 - **Fail loud.** A hook that breaks still allows, but records `impossible` with the error.
 - **A skill is a gate's guidance half.** Name it in `skill`. `glevels map` shows the whole
   taxonomy: kind, sensor type, trigger, skill and the charters that pin each gate.
-- **Ids are `kind.domain.name`** (`correct.secrets.argv`, `design.product.feature-ideas`), and the file is `gates/<id>.toml`. Lint enforces both.
+- **Ids are `kind.domain.name`** (`correct.secrets.argv`, `design.product.feature-ideas`), and the file is `<pack>/gates/<id>.toml`. Lint enforces both.
 - **Gate kinds.** `correcting` gates have a right answer. `design` gates generate options
   and stop at saturation, checked by a probe run from a different strong model family.
 - **Sensor types.** `command` (exit 0 passes), `review` (a rubric the agent answers, then
@@ -281,7 +341,7 @@ then update the pins in charters.
   range, not on the space being explored. There is no design-gate runner yet.
 - Placeholders are substituted by plain replace, not `str.format`, so shell `${VAR}`
   works in sensor commands.
-- **`GLEVELS_ROOT` points the CLI at another registry** with this layout. Baseline's
+- **`GLEVELS_ROOT` points the CLI at one whole registry** in the old layout (it becomes the only pack). Baseline's
   b-levels (gates for its client research sweeps) runs this CLI that way; the
   pointer charter `charters/baseline-sense.toml` says where it lives. A charter's
   `dirs` (absolute or `~/` globs, one path segment per glob part) scopes directories

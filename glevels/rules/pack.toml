@@ -1,0 +1,3 @@
+name = "core"
+version = "1.0.0"
+description = "The generic g-levels rules: ui, ux, product, delivery, security, secrets, copy, motion, render, assets, data, repo, web, video and loom gates, and the g-system, look and delivery charters"

@@ -106,13 +106,15 @@ def test_project_output_has_no_private_details(project_registry):
         assert "private" not in encoded
 
 
+@pytest.mark.instance_rules
 def test_unknown_repo_uses_wildcard_charter():
     view = export.project_view(["unknown-repo"], log=[])
-    assert view["charter"] == "g-system"
-    assert [c["id"] for c in view["chain"]] == ["g-system"]
+    assert view["charter"] == "gp-system"
+    assert [c["id"] for c in view["chain"]] == ["g-system", "gp-system"]
     assert view["gates"]
 
 
+@pytest.mark.instance_rules
 def test_wing_uses_narrow_charter_and_inherits_pins():
     view = export.project_view(["wing"], log=[])
     assert view["charter"] == "wing"

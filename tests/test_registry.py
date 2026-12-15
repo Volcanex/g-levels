@@ -1,12 +1,15 @@
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from glevels import registry
 
 GATES = registry.load_gates()
 CHARTERS = registry.load_charters()
 
 
+@pytest.mark.instance_rules
 def test_registry_lints_clean():
     problems, _ = registry.lint(GATES, CHARTERS)
     assert problems == []
@@ -23,6 +26,7 @@ def test_covers_files_and_parent_dirs():
     assert not registry.covers("v3/core", ["v2/**"])
 
 
+@pytest.mark.instance_rules
 def test_narrow_charter_extends_and_waives():
     cid, scoped = registry.in_scope(Path("/x/g-site"), "pages/charter", CHARTERS)
     ids = {e["id"]: e for e in scoped}
@@ -32,9 +36,10 @@ def test_narrow_charter_extends_and_waives():
     assert ids["correct.secrets.git-history"]["waiver"] is None
 
 
+@pytest.mark.instance_rules
 def test_other_repos_get_the_system_charter_only():
     cid, scoped = registry.in_scope(Path("/x/anything"), "", CHARTERS)
-    assert cid == "g-system"
+    assert cid == "gp-system"
     assert "correct.copy.voice" not in {e["id"] for e in scoped}
     assert all(e["waiver"] is None for e in scoped)
 
@@ -122,6 +127,7 @@ def test_a_plain_clone_keeps_its_origins_charter(tmp_path):
     assert registry.in_scope(clone, "", charters)[0] == "g-system"
 
 
+@pytest.mark.instance_rules
 def test_tied_charters_both_hold_and_each_gate_keeps_its_paths():
     cid, scoped = registry.in_scope(Path("/x/g-engine"), "v2/sim", CHARTERS)
     assert cid == "g-engine"
@@ -157,20 +163,17 @@ def test_lint_refuses_tied_charters_that_pin_the_same_gate():
     assert any("a and b both name r" in p and gid in p for p in problems)
 
 
+@pytest.mark.instance_rules
 def test_retired_charter_and_gates_never_fire_or_read_silent():
-    # fasra-admin and its two gates were retired 2026-12-02 with G-Studio's bridge.
-    assert "fasra-admin" not in CHARTERS and "fasra-admin" in registry.load_charters(retired=True)
-    cid, scoped = registry.in_scope(Path("/x/g-studio"), "web/src/screens/site/screens.js", CHARTERS)
-    ids = {e["id"] for e in scoped}
-    assert cid != "fasra-admin"
-    assert not ids & {"correct.admin.replacement-parity", "correct.admin.declared-rail"}
+    # noad held no gate of its own and was retired 2026-12-15; the repo declares look and delivery.
+    assert "noad" not in CHARTERS and "noad" in registry.load_charters(retired=True)
     problems, warnings = registry.lint(GATES, CHARTERS, retired=registry.load_charters(retired=True))
-    assert problems == [] and not any("correct.admin." in w for w in warnings)
+    assert problems == [] and not any("charter noad" in w for w in warnings)
 
 
 def test_lint_holds_retired_entries_to_their_record():
-    gate = dict(GATES["correct.admin.declared-rail"], retired={"date": "2026-12-02", "reason": "x", "by": "y",
-                                                                  "replaced_by": "correct.no.such"})
+    gate = dict(GATES["correct.secrets.argv"], id="correct.admin.declared-rail", _file="correct.admin.declared-rail",
+                retired={"date": "2026-12-02", "reason": "x", "by": "y", "replaced_by": "correct.no.such"})
     live = {"c": {"id": "c", "repos": ["*"], "gates": [{"id": "correct.admin.declared-rail", "version": gate["version"]}]}}
     problems, _ = registry.lint({"correct.admin.declared-rail": gate}, live,
                                 retired={"old": {"id": "old", "retired": {"reason": "x"}}})

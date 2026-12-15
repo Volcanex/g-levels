@@ -124,6 +124,12 @@ def declared_index():
                     continue
             except OSError:
                 continue
+            try:
+                own = tomllib.loads((d / ".glevels" / "config.toml").read_text()).get("instance")
+            except (OSError, tomllib.TOMLDecodeError):
+                own = None
+            if own and own != cfg.instance:
+                continue  # another instance's repo (a client checkout on this machine) answers to its own config
             names = {d.name, _remote_name(d) or d.name}
             got = declared(d)
             for n in names:
@@ -228,9 +234,8 @@ def charters_for(repo_name, charters, repo=None):
     decl = declared(repo) if repo is not None else None
     if decl is None:
         decl = declared_index().get(repo_name)
-    if decl is not None:
-        named = [charters[c] for c in decl if c in charters]
-    else:
+    named = [charters[c] for c in decl if c in charters] if decl is not None else []
+    if not named:
         named = [c for c in charters.values() if repo_name in c.get("repos", [])]
         if not named and repo is not None:
             named = [charters[c] for c in (declared(repo, design=True) or []) if c in charters]
