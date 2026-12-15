@@ -649,6 +649,7 @@ def cmd_lint(a):
 
 def main():
     ap = argparse.ArgumentParser(prog="glevels", description=__doc__)
+    ap.add_argument("--version", action="version", version=f"glevels {version()}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("check", help="run the gates in scope at a path")
     p.add_argument("path", nargs="?", default=".")
@@ -725,6 +726,14 @@ def main():
     a = ap.parse_args()
     activate(a)
     sys.exit(a.f(a))
+
+
+def version():
+    try:
+        from importlib.metadata import version as v
+        return v("g-levels")
+    except Exception:
+        return "unknown"
 
 
 def activate(a):

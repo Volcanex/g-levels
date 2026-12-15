@@ -119,7 +119,10 @@ def declared_index():
     for pattern in cfg.repos:
         for d in sorted(glob.glob(pattern)):
             d = Path(d)
-            if not (d / ".git").exists():
+            try:
+                if not (d / ".git").exists():
+                    continue
+            except OSError:
                 continue
             names = {d.name, _remote_name(d) or d.name}
             got = declared(d)
