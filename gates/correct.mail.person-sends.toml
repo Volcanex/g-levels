@@ -1,0 +1,24 @@
+id = "correct.mail.person-sends"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "Nothing leaves without a person pressing Send, or approving it in outreach. No agent, tool, schedule or background job sends mail on its own."
+guidance = """
+`Mailbox.send_draft` (gstudio/mailbox/graph.py) is the only send, and it has exactly two callers (plus the route that carries the press, gstudio/api/mailbox.py):
+service.send_draft (the owner's Send press: session, X-GS header, not impersonating, Mail.Send
+granted) and the outreach m365 provider (messages a person approved, on outreach's pace). Never
+call Graph's /sendMail, never add an MCP, Ask AI or chat tool that sends, and never send from a
+draft's autosave. Making, saving and deleting drafts never sends. Without Mail.Send, Send answers
+409 `no_send` and outreach falls back to drafts.
+"""
+pass = "met: the mail_person_sends tests pass with nothing skipped and the caller check finds only the two callers and no /sendMail. attempted: never; a third caller is a catch."
+remediation = "Remove the new send path, or route it through a person's press (service.send_draft) or outreach's approval. Never widen the caller list in this gate to make it pass."
+written_against = { model = "claude-opus-5-5", date = "2026-12-15" }
+
+[sensor]
+type = "command"
+run = '''cd {repo} && out=$(PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -rs -p no:cacheprovider -k "mail_person_sends" tests/unit 2>&1); rc=$?; printf '%s\n' "$out" | tail -n 15; [ $rc -eq 0 ] || exit $rc; if printf '%s\n' "$out" | grep -Eq '[0-9]+ (skipped|xfailed)|no tests ran'; then echo 'person-sends: tests skipped or missing'; exit 1; fi; callers=$(grep -rln --include='*.py' 'send_draft(' gstudio | grep -v '^gstudio/mailbox/graph.py$' | sort | tr '\n' ' '); echo "send_draft callers: $callers"; [ "$callers" = "gstudio/api/mailbox.py gstudio/mailbox/service.py gstudio/outreach/providers/m365.py " ] || { echo 'person-sends: an unexpected caller of send_draft'; exit 1; }; if grep -rn --include='*.py' -i 'sendMail' gstudio; then echo 'person-sends: /sendMail is not allowed'; exit 1; fi; if grep -n -i 'mail' gstudio/mcp_server.py | grep -i -E 'send|draft'; then echo 'person-sends: an MCP tool touches mail sending'; exit 1; fi; exit 0'''
+
+[origin]
+date = "2026-12-15"
+incident = "Gabriel's rule for Morty's mail (2026-12-15): semi-automatic only. Nothing reaches a real contact unless Morty pressed Send or approved it in outreach."

@@ -1,0 +1,27 @@
+id = "correct.mail.owner-only"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "Your mailbox, your eyes only. Only the mailbox's owner reads it, through their own session. Project members, other people, tokens, connectors and Ask AI never do, and Gabriel only through the owner's explicit, time-limited support grant, with every look recorded."
+guidance = """
+Every mail read and write goes through gstudio/mailbox/service.py `_gate`: a real session of the
+owner (`via == "web"`, no token scopes, not layer 0), mail on for them, and while an admin is
+viewing as them only with an unexpired `mail_support` row, writing an audit row per request and
+never sending. Everyone else gets NotFound, never Denied, so a mailbox's existence does not leak.
+A mailbox belongs to a person, never a project: never put mail under /api/projects/{pid} (view
+tokens reach there) and never add an MCP or Ask AI tool that reads mail. Ids from the client are
+checked against graph.ID_RE before they reach a Graph path, and paging cursors never carry a URL.
+Every new /api/mail route is classified in tests/security/test_isolation_matrix.py and gets a
+`test_mail_owner_only_*` case with a stranger, a project member and an admin without support.
+"""
+pass = "met: the mail_owner_only tests and the isolation matrix pass with nothing skipped. attempted: a route has no owner-only case, named in the note."
+remediation = "Route the call through service._gate (or _mine). Never filter on the client, never trust an id or URL from it, never add a project-scoped or token-reachable mail route."
+written_against = { model = "claude-opus-5-5", date = "2026-12-15" }
+
+[sensor]
+type = "command"
+run = '''cd {repo} && out=$(PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -rs -p no:cacheprovider -k "mail_owner_only" tests/unit 2>&1); rc=$?; printf '%s\n' "$out" | tail -n 15; [ $rc -eq 0 ] || exit $rc; if printf '%s\n' "$out" | grep -Eq '[0-9]+ (skipped|xfailed)|no tests ran'; then echo 'owner-only: tests skipped or missing'; exit 1; fi; PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/security/test_isolation_matrix.py 2>&1 | tail -n 3'''
+
+[origin]
+date = "2026-12-15"
+incident = "Studio mail puts a person's Microsoft 365 mailbox inside Studio, where projects, view tokens, connectors and admin impersonation all exist; one missed check shows a client's private mail to their collaborators or to Gabriel."

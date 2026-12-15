@@ -1,0 +1,22 @@
+id = "correct.mail.outreach-send"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "Outreach and the mail client share one mail layer. With send permission approved outreach goes out on outreach's pace; without it, it lands in Drafts, never lost and never sent by itself."
+guidance = """
+gstudio/outreach/providers/m365.py imports Mailbox and the token holders from gstudio.mailbox and
+holds no Graph code of its own. Its mailbox is the project's `mail_outreach` link (a project owner's
+connected account), else the legacy token file. makes_drafts follows Mail.Send in that account's
+scopes. Keep the drafts-mode tests (test_outreach_m365.py) passing alongside the link tests.
+"""
+pass = "met: the mail_outreach_send and outreach_m365 tests pass with nothing skipped and m365.py holds no Graph URL. attempted: never."
+remediation = "Move any Graph call back into gstudio/mailbox/graph.py and call it from the provider."
+written_against = { model = "claude-opus-5-5", date = "2026-12-15" }
+
+[sensor]
+type = "command"
+run = '''cd {repo} && out=$(PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -rs -p no:cacheprovider -k "mail_outreach_send or outreach_m365" tests/unit 2>&1); rc=$?; printf '%s\n' "$out" | tail -n 15; [ $rc -eq 0 ] || exit $rc; if printf '%s\n' "$out" | grep -Eq '[0-9]+ (skipped|xfailed)|no tests ran'; then echo 'outreach-send: tests skipped or missing'; exit 1; fi; if grep -n 'graph.microsoft.com' gstudio/outreach/providers/m365.py; then echo 'outreach-send: m365.py talks to Graph itself'; exit 1; fi; exit 0'''
+
+[origin]
+date = "2026-12-15"
+incident = "Gabriel asked (2026-12-15) for the m365 outreach adapter to be promoted into a shared mail layer, not forked, and for approved outreach to send by itself once Mail.Send exists, with drafts as the fallback."

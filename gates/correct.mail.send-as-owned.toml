@@ -1,0 +1,23 @@
+id = "correct.mail.send-as-owned"
+version = 1
+kind = "correcting"
+trigger = "every-run"
+principle = "Mail leaves only from addresses the mailbox owns: its primary address and its own aliases, read from Microsoft, never typed in."
+guidance = """
+The From picker lists `mail_accounts.from_addresses`, filled from Graph `/me` (mail plus the
+`smtp:` proxyAddresses, never *.onmicrosoft.com). service._from_ok refuses any other From on
+create, update and again at send (a draft changed in Outlook is checked too), as 422
+`from_not_yours`. Outreach's From addresses must include the connected mailbox (M365.ready). A
+Microsoft SendAs refusal is shown plainly, never retried as another address.
+"""
+pass = "met: the mail_send_as tests pass with nothing skipped. attempted: a send path has no From check, named in the note."
+remediation = "Check From with service._from_ok at every point a draft is written or sent. Never let a client-supplied address list widen from_addresses."
+written_against = { model = "claude-opus-5-5", date = "2026-12-15" }
+
+[sensor]
+type = "command"
+run = '''cd {repo} && out=$(PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -rs -p no:cacheprovider -k "mail_send_as" tests/unit 2>&1); rc=$?; printf '%s\n' "$out" | tail -n 15; [ $rc -eq 0 ] || exit $rc; if printf '%s\n' "$out" | grep -Eq '[0-9]+ (skipped|xfailed)|no tests ran'; then echo 'send-as: tests skipped or missing'; exit 1; fi'''
+
+[origin]
+date = "2026-12-15"
+incident = "A mail client that can set From can impersonate; Studio mail must only ever send as the mailbox's own addresses (mortagh@mortagh.com now, admin@mfydp.com once aliased)."
