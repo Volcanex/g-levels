@@ -9,6 +9,9 @@ dependencies = []
 glevels = "glevels.cli:main"
 
 [tool.gcore]
+kind = "library"
+instance = "gp-core"
+libs = []
 depends = []
 lineage = ["g-levels skill (gp-core)", "gabrielpenman.com/charter"]
 
