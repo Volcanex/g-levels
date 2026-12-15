@@ -123,7 +123,7 @@ def test_config_loads_packs_ledger_and_declared_membership(instance):
 
 def test_design_alone_means_look(tmp_path):
     write(tmp_path / "pyproject.toml", '[tool.gcore]\ndesign = "g-system@1.8.0"\n')
-    assert registry.declared(tmp_path) == ["look"]
+    assert registry.declared(tmp_path) is None and registry.declared(tmp_path, design=True) == ["look"]
     write(tmp_path / ".glevels" / "config.toml", 'charters = ["x"]\n')
     assert registry.declared(tmp_path) == ["x"]
 

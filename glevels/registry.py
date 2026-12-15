@@ -68,10 +68,10 @@ def load_charters(root=None, retired=False):
     return out
 
 
-def declared(repo):
+def declared(repo, design=False):
     """The charters a checkout declares it holds, or None when it says nothing. Read from
-    .glevels/config.toml `charters`, else pyproject [tool.glevels] or [tool.gcore] `charters`; a repo that
-    declares only a house `design` holds `look`."""
+    .glevels/config.toml `charters`, else pyproject [tool.glevels] or [tool.gcore] `charters`. With
+    design=True, a repo that declares only a `design` holds `look` (the fallback after legacy listings)."""
     repo = Path(repo)
     try:
         doc = tomllib.loads((repo / ".glevels" / "config.toml").read_text())
@@ -86,7 +86,7 @@ def declared(repo):
     for key in ("glevels", "gcore"):
         if isinstance(tool.get(key), dict) and tool[key].get("charters") is not None:
             return list(tool[key]["charters"])
-    if isinstance(tool.get("gcore"), dict) and tool["gcore"].get("design"):
+    if design and isinstance(tool.get("gcore"), dict) and tool["gcore"].get("design"):
         return ["look"]
     return None
 
@@ -229,6 +229,8 @@ def charters_for(repo_name, charters, repo=None):
         named = [charters[c] for c in decl if c in charters]
     else:
         named = [c for c in charters.values() if repo_name in c.get("repos", [])]
+        if not named and repo is not None:
+            named = [charters[c] for c in (declared(repo, design=True) or []) if c in charters]
     if repo is not None:
         named += [c for c in charters.values() if c not in named and any(len(g.parts) == len(Path(repo).parts)
                   and fnmatch.fnmatch(str(repo), str(g)) for g in _dir_globs(c))]
