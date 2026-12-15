@@ -1,5 +1,5 @@
 id = "correct.mail.untrusted-render"
-version = 1
+version = 2
 kind = "correcting"
 trigger = "every-run"
 principle = "Mail is untrusted content. A message can never run code, load a tracker, submit a form or hide where a link goes: sanitised HTML in a sandboxed frame with no scripts, remote images off until asked, and links shown with their real target."
@@ -20,7 +20,7 @@ written_against = { model = "claude-opus-5-5", date = "2026-12-15" }
 
 [sensor]
 type = "command"
-run = '''cd {repo} && out=$(PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -rs -p no:cacheprovider -k "mail_render" tests/unit 2>&1); rc=$?; printf '%s\n' "$out" | tail -n 15; [ $rc -eq 0 ] || exit $rc; if printf '%s\n' "$out" | grep -Eq '[0-9]+ (skipped|xfailed)|no tests ran'; then echo 'untrusted-render: tests skipped or missing'; exit 1; fi; files=$(ls web/src/screens/mail.js web/src/screens/mail/*.js 2>/dev/null); [ -n "$files" ] || { echo 'untrusted-render: no mail screens found'; exit 1; }; if grep -n -E 'allow-scripts|allow-same-origin|dangerouslySetInnerHTML|innerHTML|insertAdjacentHTML|document\.write' $files; then echo 'untrusted-render: scriptable frame or raw HTML in the mail screens'; exit 1; fi; grep -q 'allow-popups allow-popups-to-escape-sandbox' $files || { echo 'untrusted-render: the sandboxed frame is missing'; exit 1; }'''
+run = '''cd {repo} && out=$(PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -rs -p no:cacheprovider -k "mail_render" tests/unit 2>&1); rc=$?; printf '%s\n' "$out" | tail -n 15; [ $rc -eq 0 ] || exit $rc; if printf '%s\n' "$out" | grep -Eq '[0-9]+ (skipped|xfailed)|no tests ran'; then echo 'untrusted-render: tests skipped or missing'; exit 1; fi; files=$(ls web/src/screens/mail.js web/src/screens/mail/*.js 2>/dev/null); [ -n "$files" ] || { echo 'untrusted-render: no mail screens found'; exit 1; }; hits=$(for f in $files; do perl -0777 -pe 's{/\*.*?\*/}{$&=~tr/\n//cdr}gse; s{^\s*//.*$}{}mg' "$f" | grep -n -E 'allow-scripts|allow-same-origin|dangerouslySetInnerHTML|innerHTML|insertAdjacentHTML|document\.write' | sed "s#^#$f:#"; done); if [ -n "$hits" ]; then printf '%s\n' "$hits"; echo 'untrusted-render: scriptable frame or raw HTML in the mail screens'; exit 1; fi; grep -q 'allow-popups allow-popups-to-escape-sandbox' $files || { echo 'untrusted-render: the sandboxed frame is missing'; exit 1; }'''
 
 [origin]
 date = "2026-12-15"

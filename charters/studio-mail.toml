@@ -29,13 +29,13 @@ blocking = true
 
 [[gates]]
 id = "correct.mail.person-sends"
-version = 1
+version = 2
 paths = ["gstudio/**", "tests/**"]
 blocking = true
 
 [[gates]]
 id = "correct.mail.untrusted-render"
-version = 1
+version = 2
 paths = ["gstudio/mailbox/**", "gstudio/api/mailbox.py", "web/src/screens/mail*", "web/src/screens/mail/**", "tests/**"]
 blocking = true
 
