@@ -22,16 +22,19 @@
 
    Grid and gap numbers come from g-design's rhythm-measure.mjs, the same code
    rhythm-audit.mjs runs, so the two never disagree. */
-import { createRequire } from "node:module";
+import { nodeRequire } from "./noderequire.mjs";
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-const GDESIGN = process.env.GDESIGN || "/home/gabriel/g-design";
-const require = createRequire(path.join(GDESIGN, "package.json"));
+const GDESIGN = process.env.GDESIGN || "";
+const require = nodeRequire();
 const { chromium } = require("playwright");
-const { measureRhythm } = await import(
-  pathToFileURL(path.join(GDESIGN, "packages/g-ui/scripts/rhythm-measure.mjs")).href);
+// g-design's rhythm measure when a checkout is named; without one, no grid and gap numbers.
+const rhythmFile = GDESIGN && path.join(GDESIGN, "packages/g-ui/scripts/rhythm-measure.mjs");
+const { measureRhythm } = rhythmFile && fs.existsSync(rhythmFile)
+  ? await import(pathToFileURL(rhythmFile).href)
+  : { measureRhythm: async () => null };
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -890,7 +893,7 @@ async function measure(page, entry, vp) {
   await scrollThrough(page, vp);
   await settle(page);
   entry.rhythm = await measureRhythm(page);
-  entry.rhythm.rows = entry.rhythm.rows.slice(0, 8);
+  if (entry.rhythm) entry.rhythm.rows = entry.rhythm.rows.slice(0, 8);
   Object.assign(entry, await page.evaluate(analyse, { cap: 25, touch, vw: vp.width, state: entry.state,
     layout: entry.render === "loaded" && (["phone", "desktop"].includes(vp.name) || [390, 1440].includes(vp.width)) }));
   const maxScroll = await page.evaluate(() => Math.max(0, document.documentElement.scrollHeight - innerHeight));

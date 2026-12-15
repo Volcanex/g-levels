@@ -31,6 +31,10 @@ import tomllib
 from collections import deque
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 HERE = Path(__file__).resolve().parent
 MIN_FREE_MB = int(os.environ.get("GSPACING_MIN_FREE_MB", "600"))
@@ -351,7 +355,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def crawl(targets, out_dir, max_states, max_actions):
     if shutil.which("node") is None:
         raise ValueError("node is not installed")
-    if not (HERE / "walk.mjs").is_file():
+    if not (companion("walk.mjs")).is_file():
         raise ValueError("walk.mjs is not available")
     servers, urls, roots = [], [], {}
     try:
@@ -374,7 +378,7 @@ def crawl(targets, out_dir, max_states, max_actions):
             mb = free_mb()
             if mb < MIN_FREE_MB:
                 raise ValueError(f"only {mb} MB of memory free, a browser needs {MIN_FREE_MB}. Try again when the host is quieter")
-            cmd = ["node", str(HERE / "walk.mjs"), "--mode", "tree", "--out", str(out_dir),
+            cmd = ["node", str(companion("walk.mjs")), "--mode", "tree", "--out", str(out_dir),
                    "--max-states", str(max_states), "--max-actions", str(max_actions)]
             if any(urlsplit(url).hostname not in {"localhost", "127.0.0.1"} for url in urls):
                 cmd.append("--safe")

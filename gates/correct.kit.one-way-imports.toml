@@ -19,7 +19,7 @@ written_against = { model = "claude-opus-5-5", date = "2026-11-03" }
 # export-from, import() and require() specifiers, and Python imports in tracked files.
 # Exit 1 on a reference, 2 when it cannot run. Repos with no rule pass.
 type = "command"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/oneway.py {repo}"
+run = "{python} -m glevels.oneway {repo}"
 cannot_run_exit = 2
 
 [origin]

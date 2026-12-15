@@ -8,7 +8,7 @@ Before the first kit change, capture Studio's fixture screenshots on iPhone, Mac
 before directory and keep it: the apps' fixture --shot runs and the web pages, every screen the
 fixtures reach, in light and dark, at the same sizes. After the change, capture the same set the
 same way into an after directory and compare them with
-`python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shotdiff.py BEFORE AFTER`. A changed pixel is a
+`python3 -m glevels.shotdiff BEFORE AFTER`. A changed pixel is a
 lead to look at, not a verdict. Then check the direct way in still works: studio.gabrielpenman.com's
 login page loads, a fixture or test owner signs in end to end (never Gabriel's real password), and
 both Studio apps still pair with a gstudio://pair link.
@@ -25,7 +25,7 @@ rubric = """
 You did not do this work.
 1. Get the before and after screenshot directories. Check the before set predates the first kit
    change (commit or file times) and both sets cover iPhone, Mac and web in each appearance.
-2. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shotdiff.py BEFORE AFTER`. Exit 2: record
+2. Run `python3 -m glevels.shotdiff BEFORE AFTER`. Exit 2: record
    impossible with its reason. Every "missing after" is a gap; every "size differs" is a change.
 3. Open every pair it shows as changed, and a few it shows as identical, side by side at full size.
    Is the change visible to a client: colour, type, spacing, radius, icon, copy? Antialiasing noise

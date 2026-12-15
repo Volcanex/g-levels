@@ -4,10 +4,14 @@ import json
 import os
 import subprocess
 from pathlib import Path
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 
 def capture(url, out):
-    command = ["node", str(Path(__file__).with_name("walk.mjs")), "--mode", "smoke", "--out", str(out), url]
+    command = ["node", str(companion("walk.mjs")), "--mode", "smoke", "--out", str(out), url]
     try:
         with open(os.environ.get("GSPACING_LOCK", "/tmp/glevels-spacing.lock"), "a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)

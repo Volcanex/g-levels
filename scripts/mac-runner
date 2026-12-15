@@ -2,6 +2,7 @@
 """Start/stop only the isolated Mac Chrome used by the frame-pacing gate."""
 import argparse
 import json
+import os
 import re
 import socket
 import subprocess
@@ -10,7 +11,9 @@ import time
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import urlopen
 
-G_RUN = [sys.executable, "/home/gabriel/g-runner/bin/g-run"]
+# g-runner's g-run: GRUNNER is the script or a g-runner checkout.
+_grunner = os.path.expanduser(os.environ.get("GRUNNER", ""))
+G_RUN = [sys.executable, os.path.join(_grunner, "bin/g-run") if os.path.isdir(_grunner) else _grunner]
 BUSY = 3  # exit status for a refusal made before anything was launched: the caller must not stop
 
 

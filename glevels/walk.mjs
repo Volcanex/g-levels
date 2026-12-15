@@ -4,7 +4,7 @@
                  [--viewport 1280x800] URL [URL ...]
    Exit 0 writes walk.json and evidence; exit 2 prints impossible: reason.
    Findings are evidence, not a verdict: callers decide which ones block. */
-import { createRequire } from "node:module";
+import { nodeRequire } from "./noderequire.mjs";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -348,8 +348,7 @@ function journeyAction(step) {
 }
 
 async function walk(o) {
-  const GDESIGN = process.env.GDESIGN || "/home/gabriel/g-design";
-  const require = createRequire(path.join(GDESIGN, "package.json"));
+  const require = nodeRequire();
   const { chromium } = require("playwright");
   const journey = o.journey ? JSON.parse(fs.readFileSync(o.journey, "utf8")) : [];
   if (!Array.isArray(journey)) throw new Error("journey must be a JSON list of steps");

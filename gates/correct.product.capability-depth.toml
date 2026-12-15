@@ -10,7 +10,7 @@ audit, every report type, every page of the same kind) and add it there in the s
 write down why that sibling should not have it.
 When a surface shows results, lead with what they mean for this user and what they should do,
 then the detail. A table or a list of chips with no sentence of meaning is half a feature.
-Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/parity.py --require "<what you added>" [--except <file>] <sibling pages or walk dirs>`.
+Run `python3 -m glevels.parity --require "<what you added>" [--except <file>] <sibling pages or walk dirs>`.
 --require names the capability every sibling must have (alternative labels with |, as in
 "add a question|add another keyword"); a sibling without it blocks. Every other gap and lone
 control is a lead, because siblings differ for good reasons: read them and close the ones a user
@@ -30,12 +30,12 @@ written_against = { model = "claude-opus-5-5", date = "2026-10-20" }
 # unless excepted. Other gaps, lone controls and bare result lists are leads for the reviewer:
 # on the #594 editors, blocking on every unmatched label buried the one real gap under 25 others.
 type = "review"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/parity.py"
+run = "{python} -m glevels.parity"
 cannot_run_exit = 2
 rubric = """
 You did not build this.
 1. From the diff, name the kind of surface the change touched and list every sibling of that kind in the product (every audit type, report, deck). Missing one is the usual fault.
-2. Name the capability the change added, then run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/parity.py --require "<it>" [--except <file>] <all siblings>` on walk dirs of the running app (or --source on the component files). Exit 2: record impossible. Read every lead: is it a gap a user would miss? Judge each exception's reason: does a user lose something real?
+2. Name the capability the change added, then run `python3 -m glevels.parity --require "<it>" [--except <file>] <all siblings>` on walk dirs of the running app (or --source on the component files). Exit 2: record impossible. Read every lead: is it a gap a user would miss? Judge each exception's reason: does a user lose something real?
 3. Open every results view the change touched, at full size. Does it say what the result means for this user and what to do next, in the words of their job? Quote the line, or say there is none.
 4. Record met only if no gap is left and every results view interprets. Otherwise attempted, naming the surface, the missing capability or the bare view.
 """

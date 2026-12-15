@@ -3,9 +3,10 @@
     from glevels import vendor
     findings, why = vendor.impeccable(url, "390x844", scope="layout")
 
-Packages go to GLEVELS_NODE (default ~/.cache/glevels/node), never into a project. Impeccable
-(Apache-2.0, pbakaus/impeccable) runs with telemetry off and the house browser from g-design's
-Playwright. stylelint-declaration-strict-value (MIT) rides on g-design's stylelint.
+Packages go to GLEVELS_NODE (default $XDG_CACHE_HOME/glevels/node, else ~/.cache/glevels/node),
+never into a project. Playwright resolves from GDESIGN's checkout when set, else that cache, else
+NODE_PATH (see noderequire.mjs). Impeccable (Apache-2.0, pbakaus/impeccable) runs with telemetry
+off and the same Playwright's browser. stylelint-declaration-strict-value (MIT) rides on g-design's stylelint.
 Every helper returns (result, None) or (None, reason): a missing tool is a note for the
 reviewer, never a crash, and never silently a pass.
 """
@@ -15,8 +16,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
-NODE_DIR = Path(os.environ.get("GLEVELS_NODE", Path.home() / ".cache" / "glevels" / "node"))
-GDESIGN = Path(os.environ.get("GDESIGN", "/home/gabriel/g-design"))
+NODE_DIR = Path(os.environ.get("GLEVELS_NODE")
+                or Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "glevels" / "node")
+GDESIGN = Path(os.environ["GDESIGN"]) if os.environ.get("GDESIGN") else None
 PINS = {"impeccable": "4.7.0", "stylelint-declaration-strict-value": "1.12.1"}
 QUIET = {"IMPECCABLE_NO_TELEMETRY": "1", "DO_NOT_TRACK": "1"}
 
@@ -39,10 +41,23 @@ def ensure(name):
     return mod, None
 
 
+def node_path():
+    """NODE_PATH that finds packages the way noderequire.mjs does: GDESIGN, then the cache, then NODE_PATH."""
+    dirs = [str(GDESIGN / "node_modules")] if GDESIGN else []
+    dirs.append(str(NODE_DIR / "node_modules"))
+    if os.environ.get("NODE_PATH"):
+        dirs.append(os.environ["NODE_PATH"])
+    return os.pathsep.join(dirs)
+
+
 def chromium():
-    """The Chromium g-design's Playwright drives, so every sensor sees the same browser."""
-    p = subprocess.run(["node", "-e", "console.log(require('playwright').chromium.executablePath())"],
-                       cwd=GDESIGN, capture_output=True, text=True)
+    """The Chromium the sensors' Playwright drives, so every sensor sees the same browser."""
+    try:
+        p = subprocess.run(["node", "-e", "console.log(require('playwright').chromium.executablePath())"],
+                           cwd=GDESIGN, capture_output=True, text=True,
+                           env=dict(os.environ, NODE_PATH=node_path()))
+    except (OSError, subprocess.SubprocessError):
+        return None
     path = p.stdout.strip()
     return path if path and Path(path).exists() else None
 

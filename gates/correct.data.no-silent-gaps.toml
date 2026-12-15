@@ -19,5 +19,5 @@ written_against = { model = "claude-opus-5-5", date = "2026-12-05" }
 
 [sensor]
 type = "command"
-run = "cd /home/gabriel/nomad && .venv/bin/python -m nomad.check"
+run = "cd ${NOMAD_REPO:?set NOMAD_REPO in the glevels config [env]} && .venv/bin/python -m nomad.check"
 cannot_run_exit = 2
