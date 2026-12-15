@@ -16,8 +16,8 @@ config file:
     crash_loop = 3                         # the sensor could not run this many times in a row
     same_fault = 3                         # the same fault across this many different commits
     days = 7                               # how long an automatic waiver lasts (a new gate version ends it)
-    [env]                                  # handed to every sensor, ~ expanded
-    GLOOM_SRC = "~/g-loom"
+    [env]                                  # handed to every sensor, ~ and {here} expanded
+    GLOOM_SRC = "{here}/../../g-loom"
 
 Relative paths are from the directory the config file really lives in (or the repo root, for a repo
 config), so an instance can keep its config beside its pack and symlink it into ~/.config.
@@ -177,7 +177,9 @@ def load(repo=None):
         # the file really lives in (a symlinked ~/.config/glevels/config.toml points into the instance repo).
         base = Path(repo) if path.parent.name == ".glevels" and repo is not None else path.resolve().parent
         for k, v in doc.items():
-            if k in ("env", "auto_waive"):
+            if k == "env":
+                merged.setdefault(k, {}).update({n: str(x).replace("{here}", str(base)) for n, x in v.items()})
+            elif k == "auto_waive":
                 merged.setdefault(k, {}).update(v)
             else:
                 merged[k] = v
