@@ -103,6 +103,12 @@ def page_gate(gate, pages):
     return pages is not None and pages.present and uses_pages(gate["sensor"]["run"]) and gate["sensor"].get("input") != "files"
 
 
+def cannot_run(code, declared):
+    """The sensor could not run: its declared cannot-run exit, or the shell's 126/127 (the command, a
+    repo's .venv, a tool, is missing or not executable). That is about the machine, not the work."""
+    return code in (126, 127) or (declared is not None and code == declared)
+
+
 def run_sensor(gate, entry, repo, rel, pages=None):
     """Returns (result, output): met, caught, or impossible when every failure exits with the sensor's
     cannot_run_exit. {file} runs per tracked file, or per named page when the repo supplies pages."""
@@ -129,7 +135,7 @@ def run_sensor(gate, entry, repo, rel, pages=None):
             return "impossible", error
         fails = [p for _, p in runs if p.returncode]
         cannot = gate["sensor"].get("cannot_run_exit")
-        result = "met" if not fails else "impossible" if cannot and all(p.returncode == cannot for p in fails) else "caught"
+        result = "met" if not fails else "impossible" if all(cannot_run(p.returncode, cannot) for p in fails) else "caught"
         runs.sort(key=lambda run: not run[1].returncode)
         return result, "\n\n".join(f"{label}\n{(p.stdout + p.stderr).strip()}" for label, p in runs)
     env = dict(os.environ, GLEVELS_PACK=str(pack_dir(gate)), GLEVELS_REPO=str(repo))
@@ -146,7 +152,7 @@ def run_sensor(gate, entry, repo, rel, pages=None):
     if not fails:
         return "met", f"{len(runs)} files"
     cannot = gate["sensor"].get("cannot_run_exit")
-    result = "impossible" if cannot and all(p.returncode == cannot for _, p in fails) else "caught"
+    result = "impossible" if all(cannot_run(p.returncode, cannot) for _, p in fails) else "caught"
     return result, "\n\n".join(f"{f}\n{(p.stdout + p.stderr).strip()[-800:]}" for f, p in fails)
 
 

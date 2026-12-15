@@ -228,3 +228,9 @@ def test_a_client_repo_config_drops_the_operators_packs(tmp_path, monkeypatch):
 def test_signature_ignores_ports_and_numbers():
     assert waivers.signature("fail at 127.0.0.1:4312 after 3.2s") == waivers.signature("fail at 127.0.0.1:5555 after 4s")
     assert waivers.signature("fail A") != waivers.signature("fail B")
+
+
+def test_a_missing_command_is_impossible_not_a_catch(tmp_path):
+    from glevels.cli import run_sensor
+    assert run_sensor({"sensor": {"run": "./.venv/bin/python -c pass"}}, {}, tmp_path, "")[0] == "impossible"
+    assert run_sensor({"sensor": {"run": "exit 1"}}, {}, tmp_path, "")[0] == "caught"
