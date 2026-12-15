@@ -108,7 +108,7 @@ produce. The theory is in Volcanex/g-research
   rAF, LoAF/tasks and analysed Chrome trace evidence. Raw traces are deleted after
   analysis (also on failure); `--keep-traces` retains them. Page-driver trace windows
   use posted durations at completion polling, so phase boundaries have polling uncertainty.
-  Each browser launch on h owns `GSPACING_LOCK` (default `/tmp/g-studio-browser.lock`)
+  Each browser launch on the host owns `GSPACING_LOCK` (default `/tmp/g-studio-browser.lock`)
   separately and waits for 900 MB available. Exit 0 means no blocking findings,
   1 findings, 2 impossible. Every report and findings.json names `measured_on`.
 - `scripts/mac-runner start|stop [--device mac-m3]`: gate tooling over `ssh mac`,
