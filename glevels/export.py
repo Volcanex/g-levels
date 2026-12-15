@@ -21,10 +21,11 @@ import json
 import sys
 from pathlib import Path
 
-from . import registry
+from . import config, registry, waivers
 from .cli import LOG, rows
 
-VAR = registry.ROOT / "var"
+# The backlog and level summary sit beside the instance's ledger.
+VAR = LOG.parent
 COUNTED = ("caught",) + registry.RESULTS
 GRADABLE = ("met", "attempted", "caught", "impossible")
 
@@ -55,7 +56,7 @@ def registry_view():
     for cid, c in sorted(charters.items()):
         out_charters.append({
             "id": cid, "title": c.get("title", cid), "extends": c.get("extends", []),
-            "repos": c.get("repos", []), "principles": c.get("principles", []),
+            "repos": c.get("repos", []), "principles": c.get("principles", []), "pack": c.get("_pack"),
             "chain": [k["id"] for k in registry.chain(cid, charters)],
         })
         for e in c.get("gates", []):
@@ -174,8 +175,8 @@ _PROJECTS_LOCK = RLock()
 
 
 def _projects_signature():
-    paths = [LOG, *(registry.ROOT / "gates").glob("*.toml"),
-             *(registry.ROOT / "charters").glob("*.toml")]
+    paths = [LOG] + [p for pack in config.active().packs
+                     for p in (*(pack.dir / "gates").glob("*.toml"), *(pack.dir / "charters").glob("*.toml"))]
     signature = []
     for path in sorted(paths):
         try:
@@ -281,10 +282,19 @@ def levels_view():
                                                          ("sample_size", "level_agreement", "correction_agreement")}}
 
 
+def waivers_view():
+    """Every live waiver, manual and automatic, newest first: what agents let through and why."""
+    return [{k: r.get(k) for k in ("ts", "gate", "version", "charter", "repo", "candidate", "by", "note", "waiver")}
+            for r in waivers.listing(rows())]
+
+
 def snapshot(n=6):
     reg = registry_view()
+    cfg = config.active()
     return {"registry": reg, "results": results_view(reg), "sample": sample(n),
-            "backlog": backlog_view(reg), "levels": levels_view()}
+            "backlog": backlog_view(reg), "levels": levels_view(), "waivers": waivers_view(),
+            "instance": {"name": cfg.instance, "packs": [{"name": p.name, "version": p.version, "dir": str(p.dir)}
+                                                         for p in cfg.packs], "ledger": str(cfg.ledger)}}
 
 
 if __name__ == "__main__":

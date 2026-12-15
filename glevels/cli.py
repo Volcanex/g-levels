@@ -12,19 +12,21 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import registry
+from . import config, registry, waivers
 from .pages import PageInputs, uses_pages
 
-LOG = Path(os.environ.get("GLEVELS_LOG", registry.ROOT / "var" / "results.jsonl"))
+# The instance's ledger. main() points it at the config for the repo being worked on.
+LOG = config.active().ledger
 
 
-def record(gate, version, charter, repo, rel, result, note="", by=None, candidate=None):
+def record(gate, version, charter, repo, rel, result, note="", by=None, candidate=None, **extra):
     LOG.parent.mkdir(parents=True, exist_ok=True)
     row = {"ts": datetime.datetime.now().isoformat(timespec="seconds"), "gate": gate, "version": version,
            "charter": charter, "repo": repo, "path": rel, "result": result, "note": note,
            "by": by or os.environ.get("GLEVELS_BY", "agent")}
     if candidate is not None:
         row["candidate"] = candidate
+    row.update({k: v for k, v in extra.items() if v is not None})
     row["id"] = row_id(row)
     with LOG.open("a") as f:
         f.write(json.dumps(row) + "\n")
@@ -61,6 +63,15 @@ def fill(cmd, **values):
     for k, v in values.items():
         cmd = cmd.replace("{" + k + "}", str(v))
     return cmd
+
+
+def pack_dir(gate):
+    """The directory of the pack a gate came from: {pack} in its command, GLEVELS_PACK in its env."""
+    return Path(gate.get("_pack_dir") or config.LEGACY_ROOT)
+
+
+def sensor_values(gate):
+    return {"python": shlex.quote(sys.executable), "pack": shlex.quote(str(pack_dir(gate)))}
 
 
 def candidate_id(repo):
@@ -107,8 +118,9 @@ def run_sensor(gate, entry, repo, rel, pages=None):
             if error:
                 return "impossible", error
             command = fill(cmd, repo=shlex.quote(str(repo)), path=shlex.quote(str(repo / rel)),
-                           file=shlex.quote(page["url"]) if page else "")
-            process = subprocess.run(command, shell=True, cwd=repo, env=pages.environment(page),
+                           file=shlex.quote(page["url"]) if page else "", **sensor_values(gate))
+            process = subprocess.run(command, shell=True, cwd=repo,
+                                     env=dict(pages.environment(page), GLEVELS_PACK=str(pack_dir(gate))),
                                      capture_output=True, text=True)
             label = f"{page['name']} ({page['url']})" if page else rel
             runs.append((label, process))
@@ -120,11 +132,14 @@ def run_sensor(gate, entry, repo, rel, pages=None):
         result = "met" if not fails else "impossible" if cannot and all(p.returncode == cannot for p in fails) else "caught"
         runs.sort(key=lambda run: not run[1].returncode)
         return result, "\n\n".join(f"{label}\n{(p.stdout + p.stderr).strip()}" for label, p in runs)
+    env = dict(os.environ, GLEVELS_PACK=str(pack_dir(gate)), GLEVELS_REPO=str(repo))
     if "{file}" in cmd:
-        runs = [(f, subprocess.run(fill(cmd, file=repo / f, repo=repo), shell=True, capture_output=True, text=True))
+        runs = [(f, subprocess.run(fill(cmd, file=repo / f, repo=repo, **sensor_values(gate)), shell=True,
+                                   capture_output=True, text=True, env=env))
                 for f in files_under(repo, rel, entry.get("paths", ["**"]))]
     else:
-        runs = [(rel, subprocess.run(fill(cmd, repo=repo, path=repo / rel), shell=True, capture_output=True, text=True))]
+        runs = [(rel, subprocess.run(fill(cmd, repo=repo, path=repo / rel, **sensor_values(gate)), shell=True,
+                                     capture_output=True, text=True, env=env))]
     if not runs:
         return "impossible", "no inputs"
     fails = [(f, p) for f, p in runs if p.returncode]
@@ -198,6 +213,240 @@ def check_gates(a, gates, scoped, repo, rel, triggers, pages):
                   f"    then: glevels record {g['id']} met|attempted|impossible {a.path} --by reviewer --honest \"...\"")
     print(f"\nEvery gate: {registry.HONESTY}")
     return 1 if caught else 0
+
+
+# --- glevels gate: the enforcement primitive -------------------------------------------------------
+
+def git(repo, *args):
+    p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    return p.stdout.strip() if p.returncode == 0 else None
+
+
+def gate_candidate(repo):
+    """The commit's tree (a merge or rebase with the same tree reuses its results), with a digest of the
+    working changes when the checkout is dirty."""
+    tree = git(repo, "rev-parse", "HEAD^{tree}") or "no-commit"
+    dirty = git(repo, "status", "--porcelain", "--untracked-files=no")
+    return tree if not dirty else f"{tree}+{(candidate_id(repo) or 'dirty')[:12]}"
+
+
+def changed_files(repo, spec):
+    out = git(repo, "diff", "--name-only", spec)
+    if out is None:
+        sys.exit(f"glevels gate: cannot diff {spec} in {repo}")
+    return [f for f in out.splitlines() if f]
+
+
+def touches(entry, files):
+    import fnmatch
+    globs = entry.get("paths", ["**"])
+    return any(fnmatch.fnmatch(f, g) or registry.covers(f, [g]) for f in files for g in globs)
+
+
+def selected_gates(a, gates, scoped, files):
+    triggers = set(registry.TRIGGERS) if a.all else {"every-run", "milestone"}
+    out = []
+    for e in scoped:
+        g = gates.get(e["id"])
+        if g is None or g["sensor"]["type"] == "hook" or "retired" in g:
+            continue
+        if a.blocking and not e.get("blocking"):
+            continue
+        if a.gate and e["id"] not in a.gate:
+            continue
+        if not a.gate and g.get("trigger", "every-run") not in triggers:
+            continue
+        if files is not None and not touches(e, files):
+            continue
+        out.append((e, g))
+    return out
+
+
+def cmd_gate(a):
+    """Run a repo's gates over whole inputs, as a push hook or deploy step does. Exit 1 when a blocking
+    gate is caught or impossible, 0 when everything blocking is met or waived."""
+    cfg = config.active()
+    repo = registry.repo_of(Path(a.repo).resolve())
+    if cfg.problems:
+        for p in cfg.problems:
+            print(f"glevels gate: {p}", file=sys.stderr)
+        return 2
+    gates, charters = registry.load_gates(), registry.load_charters()
+    cid, scoped = registry.in_scope(repo, "", charters)
+    if cid is None:
+        print(f"{repo.name}: no charter holds this repo, nothing to enforce. Declare one: charters = [...] "
+              f"in pyproject [tool.gcore] or .glevels/config.toml")
+        return 0
+    files = changed_files(repo, a.changed) if a.changed else None
+    picked = selected_gates(a, gates, scoped, files)
+    candidate = gate_candidate(repo)
+    by = os.environ.get("GLEVELS_BY", "gate")
+    skip = os.environ.get("GLEVELS_SKIP", "").strip()
+    print(f"{repo.name}  charter {cid}  instance {cfg.instance}  candidate {candidate[:12]}  "
+          f"{len(picked)} gate(s){' (blocking)' if a.blocking else ''}{' for ' + a.changed if a.changed else ''}")
+    if skip:
+        for e, g in picked:
+            record(g["id"], g["version"], e["charter"], repo.name, "", "waived", skip, by=by, candidate=candidate,
+                   mode="gate", waiver={"scope": "candidate", "kind": "skip", "auto": False})
+        waivers.alert(cfg, f"glevels: {repo.name} skipped {len(picked)} gate(s)", f"by {by}: {skip}")
+        print(f"SKIPPED {len(picked)} gate(s) on {repo.name}@{candidate[:12]} by {by}: {skip}\n"
+              f"  Recorded and alerted. Tell the operator in your report.")
+        return 0
+    log = rows()
+    report, blocked, notes = [], [], []
+    with PageInputs(repo) as pages:
+        for e, g in picked:
+            gid, blocking = g["id"], bool(e.get("blocking"))
+            mechanical = g["sensor"]["type"] == "command" or "run" in g["sensor"]
+            w = waivers.active(log, gid, g["version"], repo.name, candidate)
+            if e["waiver"]:
+                result, detail = "waived", f"charter exception: {e['waiver']['reason']}"
+            elif w is not None:
+                result, detail = "waived", f"{w['waiver'].get('kind', 'manual')} by {w.get('by')}: {w.get('note')}"
+            elif not mechanical:
+                result, detail = "review", "needs an independent reviewer (glevels brief --review); not run at deploy"
+            elif any(r.get("mode") == "gate" and r["gate"] == gid and r["version"] == g["version"]
+                     and r["repo"] == repo.name and r.get("candidate") == candidate and r["result"] == "met"
+                     for r in log):
+                result, detail = "met", "already met on this tree"
+            else:
+                result, out = run_sensor(g, e, repo, "", pages)
+                detail = out
+                sig = waivers.signature(out) if result == "caught" else None
+                record(gid, g["version"], e["charter"], repo.name, "", result, (out or "")[:500], by=by,
+                       candidate=candidate, mode="gate", sig=sig)
+                log = rows()
+                if result in ("caught", "impossible"):
+                    history = [r for r in log if r["gate"] == gid and r["repo"] == repo.name
+                               and r["version"] == g["version"]]
+                    hit = waivers.auto(history, g, cfg)
+                    if hit:
+                        kind, why = hit
+                        days = int(cfg.auto_waive.get("days", 7))
+                        end = waivers.until(days)
+                        record(gid, g["version"], e["charter"], repo.name, "", "waived", why, by="glevels",
+                               candidate=candidate, mode="gate",
+                               waiver={"scope": "until", "until": end, "kind": kind, "auto": True})
+                        log = rows()
+                        waivers.alert(cfg, f"glevels: {gid} waived itself on {repo.name}", f"{kind}: {why}. "
+                                      f"Until {end} or a new gate version. Last output: {(out or '')[:300]}")
+                        notes.append(waivers.announce(gid, repo.name, candidate, "glevels", kind, why, end))
+                        detail = f"{result}, then waived itself ({kind}): {why}\n{out}"
+                        result = "waived"
+            report.append((gid, blocking, result, detail))
+            if blocking and result in ("caught", "impossible"):
+                blocked.append(gid)
+    width = max((len(r[0]) for r in report), default=10)
+    for gid, blocking, result, detail in report:
+        print(f"  {result:<10} {gid:<{width}}{'  (blocking)' if blocking else ''}")
+        if result in ("caught", "impossible") or (result == "waived" and detail):
+            text = (detail or "").strip()
+            if result != "waived":
+                g = gates[gid]
+                text = f"fix: {' '.join(g['remediation'].split())}\n{text[-2500:]}"
+            print("    " + text[:3000].replace("\n", "\n    "))
+    live = [r for r in waivers.listing(rows(), repo.name)]
+    if live:
+        print("\nLive waivers on this repo (tell the operator):")
+        for r in live:
+            w = r["waiver"]
+            print(f"  {r['gate']}: {w.get('kind')} by {r.get('by')} {r['ts']}"
+                  f"{' until ' + w['until'] if w.get('until') else ' for ' + (r.get('candidate') or '')[:12]}: {r.get('note')}")
+    for n in notes:
+        print(n)
+    if a.json:
+        print(json.dumps({"repo": repo.name, "charter": cid, "candidate": candidate, "blocked": blocked,
+                          "gates": [{"gate": g, "blocking": b, "result": r} for g, b, r, _ in report]}))
+    if blocked:
+        print(f"\nBLOCKED by {len(blocked)} gate(s): {', '.join(blocked)}\n"
+              f"Fix the work and run again. If the gate should not hold this change, waive it with a reason, "
+              f"which is recorded and shown to the operator:\n"
+              f"  glevels waive <gate> --repo {shlex.quote(str(repo))} --reason \"why\"\n"
+              f"or, for a whole push or deploy: GLEVELS_SKIP=\"why\" <the same command>")
+        return 1
+    print("\nclear" + (" (with waivers)" if any(r[2] == "waived" for r in report) else ""))
+    return 0
+
+
+def cmd_waive(a):
+    """An orchestrator's override: this gate does not hold this commit (or, with --days, this repo for a while)."""
+    cfg = config.active()
+    gates, charters = registry.load_gates(), registry.load_charters()
+    if a.gate not in gates:
+        sys.exit(f"unknown gate {a.gate}")
+    if len(a.reason.strip()) < 8:
+        sys.exit("--reason must say why, in words the operator will read")
+    repo = registry.repo_of(Path(a.repo).resolve())
+    cid, scoped = registry.in_scope(repo, "", charters)
+    entry = next((e for e in scoped if e["id"] == a.gate), None)
+    g = gates[a.gate]
+    candidate = gate_candidate(repo)
+    by = a.by or os.environ.get("GLEVELS_BY", "agent")
+    if a.days:
+        if not 0 < a.days <= 30:
+            sys.exit("--days is 1 to 30; a longer waiver is a charter exception Gabriel approves")
+        waiver = {"scope": "until", "until": waivers.until(a.days), "kind": "manual", "auto": False}
+    else:
+        waiver = {"scope": "candidate", "kind": "manual", "auto": False}
+    record(a.gate, g["version"], entry["charter"] if entry else cid, repo.name, "", "waived", a.reason, by=by,
+           candidate=candidate, mode="gate", waiver=waiver)
+    waivers.alert(cfg, f"glevels: {a.gate} waived on {repo.name}", f"by {by}: {a.reason}")
+    print(waivers.announce(a.gate, repo.name, candidate, by, "manual", a.reason,
+                           waiver.get("until") or "candidate"))
+    if entry is None:
+        print(f"note: {a.gate} is not in scope on {repo.name} (charter {cid}); the waiver is recorded anyway")
+    return 0
+
+
+def cmd_unwaive(a):
+    gates = registry.load_gates()
+    if a.gate not in gates:
+        sys.exit(f"unknown gate {a.gate}")
+    repo = registry.repo_of(Path(a.repo).resolve())
+    record(a.gate, gates[a.gate]["version"], "", repo.name, "", "unwaived", a.reason or "", by=a.by, mode="gate")
+    print(f"unwaived {a.gate} on {repo.name}: it holds again")
+    return 0
+
+
+def cmd_waivers(a):
+    live = waivers.listing(rows(), a.repo_name)
+    if not live:
+        print("no live waivers")
+    for r in live:
+        w = r["waiver"]
+        scope = f"until {w['until']}" if w.get("until") else f"for {(r.get('candidate') or '')[:12]}"
+        print(f"{r['ts']}  {r['repo']:16} {r['gate']:40} {w.get('kind'):10} by {r.get('by')} {scope}\n    {r.get('note')}")
+    return 0
+
+
+def cmd_pack(a):
+    cfg = config.active()
+    if a.action == "list":
+        print(f"instance {cfg.instance}  ledger {cfg.ledger}  config {', '.join(cfg.sources) or '(defaults)'}")
+        for p in cfg.packs:
+            print(f"  {p.name:12} {p.version:10} {p.dir}")
+        for p in cfg.problems:
+            print(f"  problem: {p}")
+        return 1 if cfg.problems else 0
+    # vendor: copy a pack into a repo, pinned, with a VENDOR.json naming where and which version it came from
+    import shutil
+    src, dest = Path(a.src).expanduser().resolve(), Path(a.dest).expanduser().resolve()
+    pack = config.Pack.at(src)
+    if not (src / "pack.toml").exists():
+        sys.exit(f"{src} has no pack.toml")
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(src, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"))
+    top = git(src, "rev-parse", "--show-toplevel")
+    files = {str(p.relative_to(dest)): hashlib.sha256(p.read_bytes()).hexdigest()
+             for p in sorted(dest.rglob("*")) if p.is_file()}
+    (dest / "VENDOR.json").write_text(json.dumps({
+        "pack": pack.name, "version": pack.version,
+        "repo": git(src, "remote", "get-url", "origin") or str(src),
+        "path": str(src.relative_to(top)) if top else ".", "sha": git(src, "rev-parse", "HEAD"),
+        "files": files}, indent=1) + "\n")
+    print(f"vendored pack {pack.name} {pack.version} into {dest} ({len(files)} files)")
+    return 0
 
 
 def cmd_record(a):
@@ -444,8 +693,51 @@ def main():
     p.set_defaults(f=cmd_grade)
     sub.add_parser("map", help="the gate taxonomy and its links").set_defaults(f=cmd_map)
     sub.add_parser("lint", help="validate gates and charters").set_defaults(f=cmd_lint)
+    p = sub.add_parser("gate", help="run a repo's gates over whole pages and files, as push and deploy do")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--blocking", action="store_true", help="only the gates its charters mark blocking")
+    p.add_argument("--changed", metavar="A..B", help="only gates whose paths touch files changed in this range")
+    p.add_argument("--gate", action="append", help="only this gate")
+    p.add_argument("--all", action="store_true", help="include on-demand gates")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(f=cmd_gate)
+    p = sub.add_parser("waive", help="let one gate through, with a reason that is recorded and alerted")
+    p.add_argument("gate")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--reason", required=True)
+    p.add_argument("--days", type=int, help="hold the waiver this many days (default: this commit only)")
+    p.add_argument("--by", help="who waives (default GLEVELS_BY, else agent)")
+    p.set_defaults(f=cmd_waive)
+    p = sub.add_parser("unwaive", help="end every waiver on a gate for a repo")
+    p.add_argument("gate")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--reason")
+    p.add_argument("--by", default=os.environ.get("GLEVELS_BY", "agent"))
+    p.set_defaults(f=cmd_unwaive)
+    p = sub.add_parser("waivers", help="every live waiver, manual and automatic")
+    p.add_argument("--repo", dest="repo_name", help="one repo by name")
+    p.set_defaults(f=cmd_waivers)
+    p = sub.add_parser("pack", help="list the loaded rule packs, or vendor one into a repo")
+    p.add_argument("action", choices=("list", "vendor"))
+    p.add_argument("src", nargs="?")
+    p.add_argument("dest", nargs="?")
+    p.set_defaults(f=cmd_pack)
     a = ap.parse_args()
+    activate(a)
     sys.exit(a.f(a))
+
+
+def activate(a):
+    """Load the config of the repo the command works on (its path or --repo, else the current directory)
+    and point the ledger at it."""
+    global LOG
+    where = getattr(a, "repo", None) or getattr(a, "path", None) or "."
+    try:
+        repo = registry.repo_of(Path(where).resolve())
+    except OSError:
+        repo = None
+    cfg = config.activate(repo if repo is not None and repo.is_dir() else None)
+    LOG = cfg.ledger
 
 
 if __name__ == "__main__":

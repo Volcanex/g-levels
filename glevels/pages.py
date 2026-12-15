@@ -1,6 +1,7 @@
 """Repo-local page inputs and the server lifetime for one check."""
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -11,12 +12,13 @@ import urllib.request
 from urllib.parse import urlsplit
 
 
-# Sensors without {file} that still judge the running pages, through the environment or {repo}.
-PAGE_SENSORS = ("glevels/runtime.py", "glevels/frames.py", "glevels/parity.py", "glevels/optiontree.py", "glevels/screens.py")
+# Sensors without {file} that still judge the running pages, through the environment or {repo}:
+# named as a script (glevels/runtime.py) or a module (-m glevels.runtime).
+PAGE_SENSORS = re.compile(r"glevels[./](runtime|frames|parity|optiontree|screens)\b")
 
 
 def uses_pages(command):
-    return "{file}" in command or any(sensor in command for sensor in PAGE_SENSORS)
+    return "{file}" in command or bool(PAGE_SENSORS.search(command))
 
 
 class PageInputs:

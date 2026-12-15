@@ -189,7 +189,8 @@ def test_project_summaries_refresh_on_log_registry_and_alias_changes(tmp_path, m
     gate_path = tmp_path / "gates" / "test.toml"
     gate_path.parent.mkdir()
     gate_path.write_text("fixture")
-    monkeypatch.setattr(registry, "ROOT", tmp_path)
+    from glevels import config
+    monkeypatch.setattr(config, "_ACTIVE", config.Config(packs=[config.Pack.at(tmp_path)], ledger=log_path))
     monkeypatch.setattr(export, "LOG", log_path)
     load_gates = Mock(return_value=gates)
     monkeypatch.setattr(registry, "load_gates", load_gates)
