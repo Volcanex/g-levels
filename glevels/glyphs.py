@@ -148,6 +148,9 @@ def text_of(path):
 
 
 def main():
+    if not sys.argv[1:] or sys.argv[1] in ("-h", "--help"):
+        print("usage: python3 -m glevels.glyphs [--text] FILE ...\n\n" + __doc__.strip())
+        sys.exit(0 if sys.argv[1:] else 2)
     if sys.argv[1:2] == ["--text"]:
         sys.stdout.write("\n".join(text_of(p) for p in sys.argv[2:]))
         return
