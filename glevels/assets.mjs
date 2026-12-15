@@ -1,14 +1,15 @@
 /* Browser half of correct.assets.real-sourced; assets.py resolves and reports. */
-import { createRequire } from "node:module";
+import { nodeRequire } from "./noderequire.mjs";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const gdesign = process.env.GDESIGN || "/home/gabriel/g-design";
-const require = createRequire(path.join(gdesign, "package.json"));
+const gdesign = process.env.GDESIGN || "";
+const require = nodeRequire();
 const { chromium } = require("playwright");
 const housePaths = new Set();
 for (const dir of ["packages/g-icons/icons", "packages/g-brand"]) {
+  if (!gdesign) break;
   const folder = path.join(gdesign, dir);
   if (!fs.existsSync(folder)) continue;
   for (const file of fs.readdirSync(folder).filter(f => f.endsWith(".svg"))) {

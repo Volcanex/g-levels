@@ -18,11 +18,16 @@ import argparse
 import fcntl
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 if __package__:
     from . import spacing, vendor
@@ -115,14 +120,52 @@ def impeccable_level(finding, system):
     return None
 
 
+def load_profiles():
+    """The house systems: the package's systems.json, then each file named in GLEVELS_SYSTEMS
+    (os.pathsep-separated, contributed by rule packs; a later profile of the same name wins).
+    ${VAR} in a stylesheet or referenceRoot is the environment's; one whose variable is unset
+    is left out, so a system whose checkout is absent still recognises its sheets by name."""
+    sources = [("glevels/systems.json", companion("systems.json").read_text())]
+    for name in filter(None, os.environ.get("GLEVELS_SYSTEMS", "").split(os.pathsep)):
+        try:
+            sources.append((name, Path(name).expanduser().read_text()))
+        except OSError as e:
+            spacing.impossible(f"GLEVELS_SYSTEMS names {name}, which could not be read: {e}")
+    profiles = {}
+    for name, text in sources:
+        try:
+            doc = json.loads(text)
+        except ValueError as e:
+            spacing.impossible(f"{name} is not JSON: {e}")
+        if not isinstance(doc, dict) or not all(isinstance(v, dict) for v in doc.values()):
+            spacing.impossible(f"{name} must map each system name to its profile")
+        profiles.update(doc)
+
+    def expand(value):
+        if not isinstance(value, str):
+            return None
+        missing = [v for v in re.findall(r"\$\{(\w+)\}", value) if not os.environ.get(v)]
+        return None if missing else re.sub(r"\$\{(\w+)\}", lambda m: os.environ[m[1]], value)
+
+    for p in profiles.values():
+        for key in ("stylesheets", "sheetNames", "recogniseSheets", "tokens", "families", "mono", "references"):
+            p.setdefault(key, [])
+        p["stylesheets"] = [x for x in map(expand, p["stylesheets"]) if x]
+        p["referenceRoot"] = expand(p.get("referenceRoot"))
+        if not p["referenceRoot"]:
+            p["references"] = [r for r in p["references"] if r.startswith(("http://", "https://"))]
+    return profiles
+
+
 def targets(targets, tmp, profiles):
     urls, servers = spacing.resolve(targets, tmp)
-    root = Path(profiles["gdesign"]["referenceRoot"])
+    roots = [Path(p["referenceRoot"]).resolve() for p in profiles.values() if p.get("referenceRoot")]
     for i, target in enumerate(targets):
         if target.startswith(("http://", "https://")):
             continue
         file = Path(target).resolve()
-        if file.is_relative_to(root):
+        root = next((r for r in roots if file.is_relative_to(r)), None)
+        if root:
             srv, base = spacing.serve({}, root)
             servers.append(srv)
             urls[i] = base + "/" + str(file.relative_to(root))
@@ -209,7 +252,7 @@ def main():
     spacing.validate_targets(a.targets)
     out_dir = Path(a.out or tempfile.mkdtemp(prefix="glevels-onsystem-")).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    profiles = json.loads((HERE / "systems.json").read_text())
+    profiles = load_profiles()
     package_note = extend_with_package(profiles, a.package)
     css = a.system if a.system.startswith(("http://", "https://")) else str(Path(a.system).resolve())
     a.system = next((name for name, p in profiles.items() if css in p["stylesheets"]), a.system)
@@ -236,17 +279,21 @@ def main():
             if a.wait_for:
                 config["waitFor"] = a.wait_for
             if a.refs:
-                srv, base = spacing.serve({}, Path(profiles["gdesign"]["referenceRoot"]))
-                servers.append(srv)
-                config["refs"] = {name: [base + "/" + ref if not ref.startswith("https://") else ref
-                                        for ref in profile["references"]] for name, profile in profiles.items()}
+                config["refs"] = {}
+                for name, profile in profiles.items():
+                    base = None
+                    if profile.get("referenceRoot"):
+                        srv, base = spacing.serve({}, Path(profile["referenceRoot"]))
+                        servers.append(srv)
+                    config["refs"][name] = [ref if ref.startswith(("http://", "https://")) else base + "/" + ref
+                                            for ref in profile["references"]]
             config["impeccable"] = impeccable(urls, a.viewports)
             cfg = Path(tmp) / "run.json"
             cfg.write_text(json.dumps(config))
             mb = spacing.free_mb()
             if mb < spacing.MIN_FREE_MB:
                 spacing.impossible(f"only {mb} MB of memory free, a browser needs {spacing.MIN_FREE_MB}. Try again when the host is quieter")
-            p = subprocess.run(["node", str(HERE / "onsystem.mjs"), str(cfg)], capture_output=True, text=True, timeout=600)
+            p = subprocess.run(["node", str(companion("onsystem.mjs")), str(cfg)], capture_output=True, text=True, timeout=600)
             if p.returncode:
                 spacing.impossible(f"the browser run failed: {(p.stderr or p.stdout).strip()[-600:]}")
             results = json.loads((out_dir / "findings.json").read_text())

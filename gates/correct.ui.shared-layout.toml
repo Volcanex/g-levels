@@ -10,7 +10,7 @@ Layout). The web compiles it, the manifest serves it, and the Mac app lays it ou
 a panel, change the layout, never content.html, panel CSS or Swift. A client never names a panel to
 place it. A surface no web page has (the Mac menu bar panel) marks its list with
 `// layout-exception: <reason>`. After changing layout code on either side, run
-`python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shared_layout.py <repo>`, regenerate the apple
+`python3 -m glevels.shared_layout <repo>`, regenerate the apple
 fixtures with Scripts/make_fixtures.py when the server's layouts change, and put a Mac screenshot of
 each dash beside the web at the same window size before reporting.
 """
@@ -20,11 +20,11 @@ written_against = { model = "claude-opus-5-5", date = "2026-10-20" }
 
 [sensor]
 type = "review"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shared_layout.py {repo}"
+run = "{python} -m glevels.shared_layout {repo}"
 cannot_run_exit = 2
 rubric = """
 You did not build this. Run the mechanical half on g-command-web and g-command-apple. Exit 2: record impossible with the reason.
-Then open the Mac fixture shots of full-dash, home and ops (g-command-apple `python3 Scripts/mac_build.py --verify`, copied to /home/gabriel/g-command-apple-shots) beside the web dash at the same window size with the same fixture panels.
+Then open the Mac fixture shots of full-dash, home and ops (g-command-apple `python3 Scripts/mac_build.py --verify`, copied to $G_COMMAND_APPLE_SHOTS) beside the web dash at the same window size with the same fixture panels.
 For each dash ask: same number of columns in the same proportions? Same panels in each column, in the same order? Panels the web puts side by side also side by side? Do the panels that fill on the web fill on the Mac, and the ones that keep their natural height keep it? Does any panel go missing, get cut off without scrolling, or sit below the fold that the web keeps above it? Narrow both windows under 900 wide: one column in the same reading order on both?
 Record met only if you can point at no drift. Otherwise attempted, naming the dash, the size and the drift.
 """

@@ -29,7 +29,8 @@ from pathlib import Path
 
 from .registry import load_gates
 
-CONTEXT = Path("/home/gabriel/genv/context")
+# genv context (providers.json, models.json): GENV_CONTEXT, else $HOME/genv/context.
+CONTEXT = Path(os.environ.get("GENV_CONTEXT") or Path.home() / "genv" / "context")
 FRAMINGS = ["a first-time user", "a power user", "a rival product's PM",
             "the owner's own taste", "a sceptical customer paying for it"]
 NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()

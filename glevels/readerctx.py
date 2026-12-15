@@ -29,6 +29,10 @@ from email import policy
 from email.parser import BytesParser
 from html.parser import HTMLParser
 from pathlib import Path
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 HERE = Path(__file__).resolve().parent
 COMMON = set("UK US AI OK FAQ PDF URL CEO EU GB VAT PM AM TV".split())
@@ -245,7 +249,7 @@ def render_urls(urls, out_dir):
             raise ValueError(f"only {mb} MB of memory free, a browser needs {minimum}. Try again when the host is quieter")
         render_dir = out_dir / "render"
         render_dir.mkdir(parents=True, exist_ok=True)
-        walk = HERE / "walk.mjs"
+        walk = companion("walk.mjs")
         command = ["node", str(walk), "--mode", "smoke", "--out", str(render_dir), *urls]
         process = subprocess.run(command, env=dict(os.environ, GLEVELS_WALK_LOCKED="1"),
                                  capture_output=True, text=True, timeout=300)
@@ -439,7 +443,7 @@ def main():
                 if line.strip():
                     term, meaning = line.split(":", 1)
                     glossary[term.strip()] = meaning.strip()
-        urls = list(dict.fromkeys(t for t in args.targets if t.startswith(("http://", "https://")))) if args.render and (HERE / "walk.mjs").is_file() else []
+        urls = list(dict.fromkeys(t for t in args.targets if t.startswith(("http://", "https://")))) if args.render and (companion("walk.mjs")).is_file() else []
         rendered = render_urls(urls, out_dir) if urls else {}
         copy = []
         for target in args.targets:

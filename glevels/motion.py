@@ -30,6 +30,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 try:
     from .spacing import free_mb, resolve
@@ -37,7 +41,8 @@ except ImportError:
     from spacing import free_mb, resolve
 
 HERE = Path(__file__).resolve().parent
-TOKENS = Path('/home/gabriel/g-design/packages/g-tokens/dist/tokens.css')
+# House motion tokens: --tokens, else g-design's tokens.css under GDESIGN.
+TOKENS = Path(os.environ['GDESIGN']) / 'packages/g-tokens/dist/tokens.css' if os.environ.get('GDESIGN') else None
 LOCK = Path(os.environ.get('GSPACING_LOCK', '/tmp/glevels-browser.lock'))
 MIN_FREE_MB = 600  # Chromium needs headroom on this shared host.
 FRAME_MS = 1000 / 60  # Measure travel in nominal display frames, independent of host speed.
@@ -622,7 +627,7 @@ def main():
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--script')
     ap.add_argument('--narrative', action='append', default=[])
-    ap.add_argument('--tokens', default=str(TOKENS))
+    ap.add_argument('--tokens', default=str(TOKENS) if TOKENS else None)
     ap.add_argument('--viewport', default='1280x800')
     ap.add_argument('--duration', type=float, default=1000)
     ap.add_argument('--seed', type=int)
@@ -635,6 +640,8 @@ def main():
             raise RuntimeError('node and ffmpeg are required')
         if not re.fullmatch(r'[1-9]\d*x[1-9]\d*', a.viewport) or not math.isfinite(a.duration) or a.duration <= 0:
             raise ValueError('viewport must be WxH and duration must be positive milliseconds')
+        if not a.tokens:
+            raise ValueError('no motion tokens: pass --tokens tokens.css or set GDESIGN to a g-design checkout')
         tokens = parse_tokens(a.tokens)
         script = Path(a.script).resolve() if a.script else None
         if script and not script.is_file():
@@ -656,7 +663,7 @@ def main():
                           duration=a.duration, seed=a.seed)
             config_path = out_dir / 'config.json'
             config_path.write_text(json.dumps(config))
-            p = subprocess.run(['node', str(HERE / 'motion.mjs'), str(config_path)], capture_output=True, text=True,
+            p = subprocess.run(['node', str(companion("motion.mjs")), str(config_path)], capture_output=True, text=True,
                                timeout=max(600, a.duration / 1000 * 20 + 120))
             if p.returncode:
                 raise RuntimeError((p.stderr or p.stdout).strip()[-1200:])

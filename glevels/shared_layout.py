@@ -9,12 +9,14 @@ order, and no Swift view names a panel to place it (a line marked
 Exit 0 passes, 1 is a catch, 2 means the check could not run.
 """
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-WEB = Path("/home/gabriel/g-command-web")
+# The g-command-web checkout whose server builds the layouts the Apple fixtures must match.
+WEB = Path(os.environ["G_COMMAND_WEB"]) if os.environ.get("G_COMMAND_WEB") else None
 PANELS = ("calendar", "brief", "tasks", "money", "health", "compute", "tickets", "crons")
 
 
@@ -35,6 +37,9 @@ def server_layouts():
 
 
 def apple(repo):
+    if WEB is None:
+        print("set G_COMMAND_WEB to the g-command-web checkout; the Apple fixtures are compared with its server layouts")
+        return 2
     server = server_layouts()
     if server is None:
         print(f"could not build the server manifest from {WEB}")

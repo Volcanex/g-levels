@@ -7,7 +7,7 @@ guidance = """
 Before the first edit under site/studio or site/os, take Studio's own screenshots into a before directory with
 `python3 os/dev/studio-look.py --shots BEFORE` (it starts the stand-in itself) and keep them. Write down the screens the
 change means to touch. After the change, take the same set into an after directory the same way and run
-`python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shotdiff.py BEFORE AFTER`. Every changed pair outside the declared
+`python3 -m glevels.shotdiff BEFORE AFTER`. Every changed pair outside the declared
 screens is a lead to open. A change to a shared part (the frame, the kit, fasra.css) shows up on many screens at once, so
 take the before set from the same commit the change branches from, never from an older run.
 """
@@ -22,7 +22,7 @@ rubric = """
 You did not do this work.
 1. Get BEFORE, AFTER and the declared list of screens. Check BEFORE was taken from the change's base commit (file
    times or the note) and AFTER from its head.
-2. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/shotdiff.py BEFORE AFTER`. Exit 2: impossible with its reason.
+2. Run `python3 -m glevels.shotdiff BEFORE AFTER`. Exit 2: impossible with its reason.
    Every "missing after" is a gap.
 3. For every changed pair, decide in scope or out. Open every out-of-scope pair side by side at full size. Anything a
    member would see (a moved edge, a new bar, a lost rail, another colour, a different font size) is a catch. Text

@@ -28,6 +28,10 @@ import tomllib
 import urllib.parse
 import zlib
 from pathlib import Path
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 if __package__:
     from . import spacing, vendor
@@ -440,7 +444,7 @@ def main():
                     resolved, started = spacing.resolve([target], Path(tmp))
                     urls.extend(resolved)
                     servers.extend(started)
-            p = subprocess.run(["node", str(HERE / "assets.mjs"), "--out", str(out), *urls], capture_output=True, text=True, timeout=600)
+            p = subprocess.run(["node", str(companion("assets.mjs")), "--out", str(out), *urls], capture_output=True, text=True, timeout=600)
             if p.returncode:
                 spacing.impossible("the browser run failed: " + (p.stderr or p.stdout).strip()[-600:])
             results = json.loads((out / "findings.json").read_text())

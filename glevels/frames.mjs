@@ -1,6 +1,6 @@
 /* Browser capture for frames.py. Install the clock before navigation, pause it
    after loading, then run every timer and rAF due in each frame interval. */
-import { createRequire } from "node:module";
+import { nodeRequire } from "./noderequire.mjs";
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +22,7 @@ async function main() {
   if (!options.out || !options.path || urls.length !== 1 || !Number.isInteger(count) || count < 1 ||
       !Number.isFinite(fps) || fps <= 0 || !Number.isInteger(width) || width < 1 || !Number.isInteger(height) || height < 1)
     throw new Error("usage: frames.mjs --out DIR --path SCRIPT.mjs [--frames N --fps F --viewport WxH] URL");
-  const require = createRequire(path.join(process.env.GDESIGN || "/home/gabriel/g-design", "package.json"));
+  const require = nodeRequire();
   const { chromium } = require("playwright");
   const version = require("playwright/package.json").version;
   const { default: move } = await import(pathToFileURL(path.resolve(options.path)).href);

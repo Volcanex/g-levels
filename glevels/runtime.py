@@ -28,6 +28,10 @@ import threading
 from contextlib import ExitStack
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 HERE = Path(__file__).resolve().parent
 LOCK = Path(os.environ.get("GSPACING_LOCK", "/tmp/glevels-spacing.lock"))
@@ -191,7 +195,7 @@ def main():
             old = json.loads((source / "findings.json" if source.is_dir() else source).read_text())
         with ExitStack() as stack:
             urls = resolve(args.targets, stack)
-            cmd = ["node", str(HERE / "walk.mjs"), "--mode", "smoke", "--out", str(out)]
+            cmd = ["node", str(companion("walk.mjs")), "--mode", "smoke", "--out", str(out)]
             if args.journey:
                 cmd.extend(["--journey", args.journey])
             with open(LOCK, "a") as lock:

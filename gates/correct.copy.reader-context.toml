@@ -19,7 +19,7 @@ Blocking is only what is never right for a customer ("never been walked through"
 undefined). "We fixed", tool names and code identifiers are leads, because a reply to the person
 who reported the bug or a developer walkthrough can need them. Code (`inline` or a block) stays in
 the copy for the critic but out of the mechanical checks.
-Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/readerctx.py --reader "<who>" --task "<what they need to do>" <file>`
+Run `python3 -m glevels.readerctx --reader "<who>" --task "<what they need to do>" <file>`
 and fix every blocking line. This gate is reader context. Voice (does it sound like AI) is
 correct.copy.voice. Pass both.
 """
@@ -32,12 +32,12 @@ written_against = { model = "claude-opus-5-5", date = "2026-10-20" }
 # walk dumps) and blocks on process leaks, unfilled templates and internal identifiers.
 # Its --critic flag is the judged half: an isolated model with no tools and no repo.
 type = "review"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/readerctx.py {file}"
+run = "{python} -m glevels.readerctx {file}"
 cannot_run_exit = 2
 rubric = """
 You did not write this copy.
 1. Find who reads it and what they need to do (the brief, the recipient, the page's audience). Write both as one line each, from their side.
-2. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/readerctx.py --reader "<background>" --task "<task>" --critic <file>`. The critic is Claude Opus (the default --model; never a cheaper tier, which misses what a reader would trip on). It runs in an empty directory with no tools: it sees only the rendered copy, the reader and the task, never the code, the worker's report or why the copy was written. Quotes not found in the copy are discarded and counted.
+2. Run `python3 -m glevels.readerctx --reader "<background>" --task "<task>" --critic <file>`. The critic is Claude Opus (the default --model; never a cheaper tier, which misses what a reader would trip on). It runs in an empty directory with no tools: it sees only the rendered copy, the reader and the task, never the code, the worker's report or why the copy was written. Quotes not found in the copy are discarded and counted.
 3. Every blocking line is a fault. Read the critic's gist: if it does not match what the copy is for, the ask is unclear, and that is a fault too.
 4. For each verified quote, decide whether it holds up for this reader. Say why in a line.
 5. Record met only with nothing blocking, a gist that matches, and no quote that holds up. Otherwise attempted, listing each quote and its problem.

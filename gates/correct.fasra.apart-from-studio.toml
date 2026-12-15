@@ -10,7 +10,7 @@ rtc.fasra.ai, 94.130.130.190, ssh h2), routes through /gs/ or sets a GS_ variabl
 Volcanex/g-loom, and its VENDOR.json says so. Something Fasra needs from G-Studio moves into g-loom first and
 Fasra takes it from there. Naming G-Studio in prose (Markdown, comments, docstrings) is not a reference.
 g-loom's side of the rule, g-loom never imports an app, is held by g-loom's tests/engine/test_boundaries.py.
-Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasraapart.py <repo>` before reporting.
+Run `python3 -m glevels.fasraapart <repo>` before reporting.
 """
 pass = "met: the sensor finds no reference. Each catch is removed or repointed at Fasra's own service. A line that names G-Studio only to keep it out (a test asserting absence) is listed in os/dev/apart-allow.txt with its reason. There is no attempted."
 remediation = "Each line names file:line and the reference. Repoint the call at fasra-works or another Fasra service, revendor from Volcanex/g-loom, or delete the dev harness that drove G-Studio. Never rename a host, path or variable to slip past the pattern."
@@ -20,7 +20,7 @@ written_against = { model = "claude-opus-5-5", date = "2026-12-02" }
 # Reads every tracked file under site/ and os/ (--rev REV reads a commit without a checkout) and skips prose.
 # Exit 1 on a reference, 2 when it cannot run.
 type = "command"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/fasraapart.py {repo}"
+run = "{python} -m glevels.fasraapart {repo}"
 cannot_run_exit = 2
 
 [origin]

@@ -58,15 +58,32 @@ PROFILES = {
 VARIANTS = ("normal", "reduced", "nowebgl")
 GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
            "--ignore-gpu-blocklist"]
-G_RUN = [sys.executable, "/home/gabriel/g-runner/bin/g-run"]
-MAC_RUNNER = Path(__file__).resolve().parents[1] / "scripts/mac-runner"
+def _g_run():
+    """g-runner's g-run from GRUNNER (the script, or a g-runner checkout). Unset: no paired devices."""
+    path = os.environ.get("GRUNNER")
+    if not path:
+        return None
+    path = Path(path).expanduser()
+    return [sys.executable, str(path / "bin/g-run" if path.is_dir() else path)]
+
+
+G_RUN = _g_run()
+# The managed Mac's start/stop script (scripts/mac-runner in Gabriel's instance). Unset: managed Macs are unavailable.
+MAC_RUNNER = Path(os.environ["GLEVELS_MAC_RUNNER"]).expanduser() if os.environ.get("GLEVELS_MAC_RUNNER") else None
+DEFAULT_THRESHOLDS = dict(desktop_long_frame_ms=50, phone_long_frame_ms=100,
+                          desktop_dropped_percent=1, phone_dropped_percent=2)
 MAC_BUSY = 3  # scripts/mac-runner refused before launching (another measurement holds the Mac)
 FRAME_PHASES = ["intro", "hero", "scroll", "iso", "work", "features"]
 
 
 def thresholds(doc=None):
-    gate = Path(__file__).resolve().parents[1] / "gates/correct.motion.frame-pacing.toml"
-    limits = tomllib.loads(gate.read_text())["thresholds"]
+    # The gate's [thresholds] when its file is at hand (a source checkout, or GLEVELS_ROOT); else the same defaults.
+    limits = dict(DEFAULT_THRESHOLDS)
+    for root in filter(None, (os.environ.get("GLEVELS_ROOT"), Path(__file__).resolve().parents[1])):
+        gate = Path(root) / "gates/correct.motion.frame-pacing.toml"
+        if gate.is_file():
+            limits = tomllib.loads(gate.read_text())["thresholds"]
+            break
     for key, value in (doc or {}).get("thresholds", {}).items():
         if key not in limits:
             raise ValueError(f"unknown pacing threshold: {key}")
@@ -733,6 +750,8 @@ def device_capture(device, url, doc):
     mac_start_attempted = False
     try:
         if managed_mac:
+            if MAC_RUNNER is None:
+                raise RuntimeError("managed Mac unavailable: GLEVELS_MAC_RUNNER is not set")
             mac_start_attempted = True
             process = subprocess.run([str(MAC_RUNNER), "start", "--device", name], capture_output=True, text=True)
             if process.returncode == MAC_BUSY:
@@ -863,10 +882,14 @@ def main(argv=None):
         out.mkdir(parents=True, exist_ok=True)
         runs = []
         selection = "disabled by --device none" if args.device == "none" else ""
-        devices = [] if args.device == "none" else select_devices(runner_call("--status", "--json"), args.device)
-        if not devices and args.device != "none":
+        if args.device != "none" and G_RUN is None:
+            devices, selection = [], "devices unavailable: GRUNNER is not set"
+        else:
+            devices = [] if args.device == "none" else select_devices(runner_call("--status", "--json"), args.device)
+        if not devices and args.device != "none" and not selection:
             selection = "no paired device online" if args.device == "auto" else f"requested device {args.device} offline or absent"
-        measured_on = ", ".join("g-runner device " + d["name"] for d in devices) if devices else "playwright fallback, no paired device online"
+        measured_on = ", ".join("g-runner device " + d["name"] for d in devices) if devices else \
+            "playwright fallback, " + ("GRUNNER not set, devices unavailable" if G_RUN is None and args.device != "none" else "no paired device online")
         print("measured_on: " + measured_on, file=sys.stderr, flush=True)
         with RecipeServer(repo, doc, path) as server:
             server.start()

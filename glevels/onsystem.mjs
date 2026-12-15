@@ -1,10 +1,10 @@
 /* Browser half of correct.ui.on-system. onsystem.py resolves and serves targets,
    holds the host browser lock, and supplies the maintained optional tools. */
-import { createRequire } from "node:module";
+import { nodeRequire } from "./noderequire.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-const require = createRequire("/home/gabriel/g-design/package.json");
+const require = nodeRequire();
 const { chromium } = require("playwright");
 let postcss;
 try { postcss = require("postcss"); } catch {}

@@ -11,7 +11,7 @@ written_against = { model = "gpt-6", date = "2026-11-05" }
 
 [sensor]
 type = "review"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/pacing.py --repo {repo} --device auto"
+run = "{python} -m glevels.pacing --repo {repo} --device auto"
 cannot_run_exit = 2
 rubric = """
 You are independent of the worker. Read g-motion, the recipe and findings.json from the same run.

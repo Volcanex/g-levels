@@ -63,6 +63,10 @@ import tempfile
 import threading
 from urllib.parse import quote
 import uuid
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 HERE = Path(__file__).resolve().parent
 LOCK = Path(os.environ.get("GSPACING_LOCK", "/tmp/glevels-browser.lock"))
@@ -674,7 +678,7 @@ def capture(args, out):
                               if line.startswith("MemAvailable:")), 0)
             if available < MIN_FREE_MB:
                 raise ValueError(f"only {available} MB available; browser needs {MIN_FREE_MB} MB")
-            process = subprocess.run(["node", str(HERE / "frames.mjs"), "--out", str(out),
+            process = subprocess.run(["node", str(companion("frames.mjs")), "--out", str(out),
                                       "--path", str(Path(args.path).resolve()), "--frames", str(args.frames),
                                       "--fps", str(args.fps), "--viewport", args.viewport, url],
                                      capture_output=True, text=True, timeout=max(600, args.frames * 30))
@@ -848,7 +852,7 @@ def recipe_run(args, out):
                     files = entry["files"]
                     if not isinstance(files, list) or not files:
                         raise ValueError("mesh part needs a nonempty files list")
-                    process = subprocess.run([sys.executable, str(HERE / "meshcheck.py"), "--out", str(target),
+                    process = subprocess.run([sys.executable, str(companion("meshcheck.py")), "--out", str(target),
                                               *[resolve(file) for file in files]],
                                              cwd=repo, capture_output=True, text=True, timeout=600)
                     (target / "stdout.txt").write_text(process.stdout)

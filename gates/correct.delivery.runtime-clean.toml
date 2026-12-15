@@ -10,7 +10,7 @@ built page, in a real browser, after your last edit. Not the dev server you happ
 open, not a unit test.
 - Write the user's journey down as steps (open, click, fill, expect) in a journey file and keep
   it with the code, so the next run walks the same path.
-- Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/runtime.py --journey <file> <url or page>`
+- Run `python3 -m glevels.runtime --journey <file> <url or page>`
   and fix every blocking line: uncaught exceptions, console errors, 5xx, missing scripts or data,
   error text on screen, a blank or frozen page, a step whose click does nothing.
 - For a change to something that already worked, keep the last good run and pass it with
@@ -33,11 +33,11 @@ written_against = { model = "claude-opus-5-5", date = "2026-10-20" }
 # failed requests, on-screen error text, blank and frozen pages, dead journey clicks.
 # Exit 1 on clear faults, 2 when it cannot run (no URL, no browser, too little memory).
 type = "review"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/runtime.py"
+run = "{python} -m glevels.runtime"
 cannot_run_exit = 2
 rubric = """
 You did not build this.
-1. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/runtime.py --journey <the journey file> <the URL the user uses>` (GLEVELS_URL when none is given), with `--compare <last good run>` when one exists. Exit 2: record impossible with its reason. Check the URL is the real target (production, staging or the built page), not a stray dev server.
+1. Run `python3 -m glevels.runtime --journey <the journey file> <the URL the user uses>` (GLEVELS_URL when none is given), with `--compare <last good run>` when one exists. Exit 2: record impossible with its reason. Check the URL is the real target (production, staging or the built page), not a stray dev server.
 2. Every blocking line is a fault. A NEW one under --compare is a regression and fails the gate.
 3. Open each step's screenshot at full size. Does the feature the step names visibly work: data shown, the button's result on screen, the game moving? A blank panel, a spinner that never ends or a placeholder where data belongs is a dead feature even with a clean console.
 4. Judge the leads: are the warnings, slow frames or third-party failures harmless? Say why.

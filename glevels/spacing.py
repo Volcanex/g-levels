@@ -8,7 +8,7 @@
 
 A TARGET is a URL, an HTML file, or a g-site page (`pages/<dir>/content.html`). A g-site
 page is compiled fresh into a temp dir and served through a small proxy in front of the
-running g-site server (GSPACING_BASE, default http://127.0.0.1:8096), so the check sees
+running g-site server (GSPACING_BASE, e.g. http://127.0.0.1:8096; unset, a g-site page is impossible), so the check sees
 the edit, not the last deploy, and the page's own /api calls and assets still resolve.
 A plain HTML file is served with its relative assets. Several targets are read as sibling
 screens: their shared landmarks (header, nav, h1, main, footer) are compared.
@@ -41,6 +41,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+try:
+    from .companions import companion
+except ImportError:
+    from companions import companion
 
 try:
     from . import vendor
@@ -48,7 +52,7 @@ except ImportError:
     import vendor
 
 HERE = Path(__file__).resolve().parent
-BASE = os.environ.get("GSPACING_BASE", "http://127.0.0.1:8096").rstrip("/")
+BASE = os.environ.get("GSPACING_BASE", "").rstrip("/")
 MIN_FREE_MB = int(os.environ.get("GSPACING_MIN_FREE_MB", "600"))
 LOCK = Path(os.environ.get("GSPACING_LOCK", "/tmp/glevels-spacing.lock"))
 HOP = {"connection", "keep-alive", "transfer-encoding", "content-encoding", "content-length", "upgrade"}
@@ -177,6 +181,9 @@ def validate_targets(targets, images=()):
         file = Path(target)
         if not file.exists():
             impossible(f"no such file or URL: {target}")
+        if gsite_page(target) and not BASE:
+            impossible(f"{target} is a g-site page, which is served through a running g-site server: set GSPACING_BASE "
+                       "(e.g. http://127.0.0.1:8096), or give a URL or an HTML file")
         if not file.is_file() or not (gsite_page(target) or file.suffix in (".html", ".htm") or
                                       file.suffix.lower() in images):
             impossible(f"{target} is not a page: give a URL, an HTML file or a g-site pages/<dir>/content.html")
@@ -501,7 +508,7 @@ def main():
         urls, servers = resolve(a.targets, Path(tmp))
         t0 = time.time()
         try:
-            cmd = ["node", str(HERE / "spacing.mjs"), "--out", str(out_dir), "--viewports", a.viewports,
+            cmd = ["node", str(companion("spacing.mjs")), "--out", str(out_dir), "--viewports", a.viewports,
                    "--states", a.states, "--steps", str(a.steps), "--step-key", a.step_key, "--options-stdin", *urls]
             try:
                 p = subprocess.run(cmd, input=json.dumps(options), capture_output=True, text=True, timeout=600)
@@ -514,7 +521,7 @@ def main():
             refs = reference_pages(a.targets)
             if refs:
                 ref_dir = Path(tmp) / "references"
-                cmd = ["node", str(HERE / "spacing.mjs"), "--out", str(ref_dir), "--viewports", a.viewports,
+                cmd = ["node", str(companion("spacing.mjs")), "--out", str(ref_dir), "--viewports", a.viewports,
                        "--states", "loaded", "--flow-only", "--options-stdin", *refs]
                 try:
                     p = subprocess.run(cmd, input=json.dumps(options), capture_output=True, text=True, timeout=300)

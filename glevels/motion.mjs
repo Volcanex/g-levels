@@ -1,13 +1,13 @@
 /* Browser half of correct.motion.rhythm. Run through motion.py for locking,
    serving, memory checks, analysis and the judge pack. Uses the real clock;
    animation seeking happens only after every interaction has been recorded. */
-import { createRequire } from 'node:module';
+import { nodeRequire } from './noderequire.mjs';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const require = createRequire(path.join(process.env.GDESIGN || '/home/gabriel/g-design', 'package.json'));
+const require = nodeRequire();
 const { chromium } = require('playwright');
 const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const FRAME_MS = 1000 / 60; // Seek at display cadence, independently of the renderer.

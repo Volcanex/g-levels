@@ -12,7 +12,7 @@ b. No source file (.py .js .mjs .css) of at least MIN_BYTES is byte-identical to
    the pinned sha unless a VENDOR.json records it or an allow glob covers it. Globs come from
    --allow and from REPO/.glevels/loom-copies-allow.txt (one per line, # comments).
 
-The g-loom blobs are read from a local clone (--gloom, else GLOOM_SRC, else ~/g-loom) with
+The g-loom blobs are read from a local clone (--gloom, else GLOOM_SRC; neither set is cannot-run) with
 git ls-tree and cat-file --batch at the pinned sha: its checkout never counts.
 
 Exit 0 met, 1 caught, 2 cannot run (no pin, no g-loom clone, or the clone lacks the pinned sha).
@@ -199,10 +199,13 @@ def run(repo: Path, gloom: Path, allow=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="glevels.loomcopies", description="No copies of g-loom code outside a pinned VENDOR.json.")
     ap.add_argument("repo")
-    ap.add_argument("--gloom", help="local g-loom clone (default GLOOM_SRC, else ~/g-loom)")
+    ap.add_argument("--gloom", help="local g-loom clone (default GLOOM_SRC)")
     ap.add_argument("--allow", action="append", help="glob of repo paths allowed to hold g-loom bytes")
     a = ap.parse_args(argv)
-    gloom = Path(a.gloom or os.environ.get("GLOOM_SRC") or Path.home() / "g-loom")
+    if not (a.gloom or os.environ.get("GLOOM_SRC")):
+        print("loom-copies: cannot run: no g-loom clone named; pass --gloom PATH or set GLOOM_SRC")
+        return CANNOT_RUN
+    gloom = Path(a.gloom or os.environ["GLOOM_SRC"]).expanduser()
     findings, why = run(Path(a.repo), gloom, a.allow)
     if why:
         print(f"loom-copies: cannot run: {why}")

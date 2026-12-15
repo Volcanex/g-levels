@@ -15,7 +15,7 @@ It checks the form of the declaration, not that it lists every connection the co
     connections.py REPO
 
 Exit 0 when the declaration is well formed, 1 naming each problem, 2 when the repo or the
-manifest cannot be read. The manifest is GCORE_MANIFEST, default /home/gabriel/gcore/manifest.json.
+manifest cannot be read. The manifest is GCORE_MANIFEST, default $HOME/gcore/manifest.json.
 """
 import json
 import os
@@ -23,7 +23,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-MANIFEST = "/home/gabriel/gcore/manifest.json"
+MANIFEST = str(Path.home() / "gcore" / "manifest.json")
 VIA = ("http", "sse", "websocket", "import", "path", "vendor", "file", "ssh", "db", "mcp")
 DIRS = ("out", "in", "both")
 # The manifest lists that hold ids a connection can point at. gcore itself lives in `system`.

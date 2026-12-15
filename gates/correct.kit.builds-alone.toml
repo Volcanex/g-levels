@@ -22,11 +22,11 @@ written_against = { model = "claude-opus-5-5", date = "2026-11-03" }
 # applies the rule above. Exit 1 on a disallowed sibling, 2 when it cannot run. The rubric is the
 # judged half: did the builds actually run and pass.
 type = "review"
-run = "python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/siblings.py {repo}"
+run = "{python} -m glevels.siblings {repo}"
 cannot_run_exit = 2
 rubric = """
 You did not do this work.
-1. Run `python3 ${GLEVELS:-/home/gabriel/g-levels}/glevels/siblings.py <repo>` and read each line.
+1. Run `python3 -m glevels.siblings <repo>` and read each line.
    Any "not allowed" fails the gate.
 2. For a g-command-web line into g-studio, confirm it points at the mount entry Studio publishes
    (built output Studio names as its entry), not a file from Studio's web source.
