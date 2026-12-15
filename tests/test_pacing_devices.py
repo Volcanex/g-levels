@@ -8,6 +8,31 @@ import pytest
 from glevels import pacing
 
 
+@pytest.fixture(autouse=True)
+def mac_runner(monkeypatch, tmp_path):
+    """The instance names its Mac runner in GLEVELS_MAC_RUNNER; these tests stand one in."""
+    monkeypatch.setattr(pacing, "MAC_RUNNER", tmp_path / "mac-runner")
+
+
+def test_unset_mac_runner_makes_a_managed_mac_impossible(monkeypatch):
+    monkeypatch.setattr(pacing, "MAC_RUNNER", None)
+    run = pacing.device_capture(dict(name="mac"), "https://example.org/", {})
+    assert run["status"] == "impossible" and "GLEVELS_MAC_RUNNER" in run["reason"]
+
+
+def test_unset_grunner_falls_back_with_note(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pacing, "G_RUN", None)
+    calls = []
+    monkeypatch.setattr(pacing, "fallback_capture", lambda *a: calls.append(a) or [])
+    (tmp_path / ".glevels").mkdir()
+    (tmp_path / ".glevels/pacing.json").write_text(json.dumps(dict(url="https://example.org/")))
+    pacing.main(["--repo", str(tmp_path), "--out", str(tmp_path / "out")])
+    data = json.loads((tmp_path / "out/findings.json").read_text())
+    assert len(calls) == 1
+    assert data["measured_on"] == "playwright fallback, GRUNNER not set, devices unavailable"
+    assert data["device_selection"] == "devices unavailable: GRUNNER is not set"
+
+
 def payload(**changes):
     return dict(gs_frames=1, viewport=dict(w=390, h=844, dpr=3), webgl=True, reduced=False,
                 phases=[dict(id=name, ms=6000, count=358, fps=59.7, p50=16.7, p95=17.4,
