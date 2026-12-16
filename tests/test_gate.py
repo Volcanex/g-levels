@@ -252,6 +252,31 @@ def test_a_hung_sensor_is_stopped_and_impossible(tmp_path):
     assert result == "impossible" and "timed out" in out
 
 
+def test_gate_says_which_gate_runs_and_how_it_ended_on_stderr(instance):
+    tmp, repo = instance
+    r = glevels("gate", "--repo", str(repo), "--blocking", cwd=repo)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "[1/3] correct.demo.flag running" in r.stderr and "[3/3] correct.demo.secret met (" in r.stderr
+    assert "running" not in r.stdout  # the report on stdout is unchanged
+    r = glevels("gate", "--repo", str(repo), "--blocking", cwd=repo, GLEVELS_PROGRESS="0")
+    assert r.returncode == 0 and "[1/3]" not in r.stderr
+
+
+def test_a_long_sensor_says_it_is_still_running(tmp_path, monkeypatch):
+    from glevels import cli
+    lines = []
+    monkeypatch.setattr(cli, "PROGRESS", lines.append)
+    monkeypatch.setattr(cli, "HEARTBEAT", 0.3)
+    gate = {"id": "correct.x.slow", "sensor": {"run": "sleep 1", "timeout": 10}}
+    result, _ = cli.run_sensor(gate, {}, tmp_path, "")
+    assert result == "met"
+    assert lines and all("correct.x.slow still running after" in line for line in lines)
+    lines.clear()
+    gate = {"id": "correct.x.hang", "sensor": {"run": "sleep 30", "timeout": 1}}
+    result, out = cli.run_sensor(gate, {}, tmp_path, "")
+    assert result == "impossible" and "timed out after 1s" in out
+
+
 @pytest.fixture
 def timeout_config(tmp_path, monkeypatch):
     """Load an instance config with the given [gate] tables; the session's config comes back afterwards."""

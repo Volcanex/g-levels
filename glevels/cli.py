@@ -125,16 +125,45 @@ def sensor_timeout(gate, entry=None):
     return float(cfg.get("sensor_timeout", 1200))
 
 
+# `glevels gate` sets this to a function that writes one line to stderr, so a deploy shows which gate is
+# running and a long sensor says it is still alive. A gate run on h printed nothing for 28 minutes (2026-12-16)
+# because the report only prints once every gate is done.
+PROGRESS = None
+HEARTBEAT = 60
+
+
+def progress(line):
+    if PROGRESS is not None:
+        PROGRESS(line)
+
+
+def _stderr_line(line):
+    print(f"glevels: {line}", file=sys.stderr, flush=True)
+
+
 def shell(command, gate, entry=None, **kw):
     """Run a sensor in its own process group, so a timeout kills the test servers and browsers it started
     too (a child holding the output pipe open once hung a deploy for 50 minutes). A timeout is a sensor
-    that could not run: impossible, and counted toward a crash loop."""
+    that could not run: impossible, and counted toward a crash loop. Under `glevels gate` a sensor still
+    running says so every HEARTBEAT seconds."""
+    import time
     p = subprocess.Popen(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                          start_new_session=True, **kw)
     limit = sensor_timeout(gate, entry)
+    start = time.monotonic()
     try:
-        out, err = p.communicate(timeout=limit)
-        return subprocess.CompletedProcess(command, p.returncode, out, err)
+        while True:
+            left = limit - (time.monotonic() - start)
+            if left <= 0:
+                raise subprocess.TimeoutExpired(command, limit)
+            try:
+                out, err = p.communicate(timeout=min(left, HEARTBEAT) if PROGRESS else left)
+                return subprocess.CompletedProcess(command, p.returncode, out, err)
+            except subprocess.TimeoutExpired:
+                if time.monotonic() - start >= limit:
+                    raise
+                progress(f"  {gate.get('id', 'sensor')} still running after "
+                         f"{time.monotonic() - start:.0f}s (stopped at {limit:.0f}s)")
     except subprocess.TimeoutExpired:
         import signal
         try:
@@ -341,9 +370,13 @@ def cmd_gate(a):
         return 0
     log = rows()
     report, blocked, notes = [], [], []
+    global PROGRESS
+    PROGRESS = None if os.environ.get("GLEVELS_PROGRESS") == "0" else _stderr_line
+    import time
     with PageInputs(repo) as pages:
-        for e, g in picked:
+        for i, (e, g) in enumerate(picked, 1):
             gid, blocking = g["id"], bool(e.get("blocking"))
+            started = time.monotonic()
             mechanical = g["sensor"]["type"] == "command" or "run" in g["sensor"]
             w = waivers.active(log, gid, g["version"], name, candidate)
             if e["waiver"]:
@@ -357,6 +390,7 @@ def cmd_gate(a):
                      for r in log):
                 result, detail = "met", "already met on this tree"
             else:
+                progress(f"[{i}/{len(picked)}] {gid} running")
                 result, out = run_sensor(g, e, repo, "", pages)
                 detail = out
                 sig = waivers.signature(out) if result == "caught" else None
@@ -381,8 +415,10 @@ def cmd_gate(a):
                         detail = f"{result}, then waived itself ({kind}): {why}\n{out}"
                         result = "waived"
             report.append((gid, blocking, result, detail))
+            progress(f"[{i}/{len(picked)}] {gid} {result} ({time.monotonic() - started:.0f}s)")
             if blocking and result in ("caught", "impossible"):
                 blocked.append(gid)
+    PROGRESS = None
     width = max((len(r[0]) for r in report), default=10)
     for gid, blocking, result, detail in report:
         print(f"  {result:<10} {gid:<{width}}{'  (blocking)' if blocking else ''}")

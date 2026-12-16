@@ -199,6 +199,10 @@ gate's own `[sensor] timeout`, then `[gate] sensor_timeout` (1200). Lint refuses
 not a positive number and warns about a `[gate.timeouts]` id no pack defines. Gabriel's g-studio
 charter gives tenant-isolation and path-confinement 3600.
 
+**Progress.** `glevels gate` writes one stderr line as each gate starts and ends (`[3/23] <id> running`,
+`[3/23] <id> met (41s)`) and, while a sensor runs, `<id> still running after Ns` every 60 seconds. The
+report on stdout is unchanged and still prints only at the end. `GLEVELS_PROGRESS=0` turns the lines off.
+
 **Override, never silent.** Gates must be able to run automatically, and the orchestrator can
 overrule one when it is overkill:
 

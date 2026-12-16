@@ -2,6 +2,7 @@
 
 One line per release; the tag's commit message says why.
 
+- 1.0.6: `glevels gate` says on stderr which gate is running, how each ended and, every 60s, that a long sensor is still alive (`GLEVELS_PROGRESS=0` turns it off).
 - 1.0.5: a charter's `[[gates]]` entry `timeout` and the config's `[gate.timeouts]` override a gate's sensor time (lint checks them); the lake viewer's sensor left the engine for Fasra's pack (f-core/levels); conversion.py never walks outside the repo and skips unreadable entries.
 - 1.0.4: a sensor that runs past its timeout is stopped with its whole process group and counted impossible.
 - 1.0.3: glevels waivers --repo takes a checkout path as well as a name.
