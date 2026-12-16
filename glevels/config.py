@@ -18,6 +18,8 @@ config file:
     days = 7                               # how long an automatic waiver lasts (a new gate version ends it)
     [gate]
     sensor_timeout = 1200                  # seconds before a sensor is stopped and counted impossible
+    [gate.timeouts]                        # per gate id, over the gate's own [sensor] timeout; a charter's
+    "correct.security.tenant-isolation" = 3600   # [[gates]] entry `timeout` wins over this for its scope
     [env]                                  # handed to every sensor, ~ and {here} expanded
     GLOOM_SRC = "{here}/../../g-loom"
 
@@ -183,7 +185,11 @@ def load(repo=None):
             if k == "env":
                 merged.setdefault(k, {}).update({n: str(x).replace("{here}", str(base)) for n, x in v.items()})
             elif k in ("auto_waive", "gate"):
+                timeouts = dict(merged.get(k, {}).get("timeouts") or {})
                 merged.setdefault(k, {}).update(v)
+                if k == "gate" and isinstance(v.get("timeouts"), dict):
+                    # A repo's [gate.timeouts] adds to the user config's, per gate id, instead of replacing it.
+                    merged[k]["timeouts"] = dict(timeouts, **v["timeouts"])
             else:
                 merged[k] = v
                 bases[k] = base

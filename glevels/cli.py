@@ -112,18 +112,26 @@ def cannot_run(code, declared):
 TIMED_OUT = -9999
 
 
-def sensor_timeout(gate):
-    """Seconds a sensor may run: the gate's own `timeout`, else the config's [gate] sensor_timeout (1200)."""
-    return float(gate["sensor"].get("timeout") or config.active().gate.get("sensor_timeout", 1200))
+def sensor_timeout(gate, entry=None):
+    """Seconds a sensor may run. The first set of: the charter's gate entry `timeout` (that charter's scope),
+    the config's [gate.timeouts] for this gate id, the gate's own [sensor] timeout, the config's
+    [gate] sensor_timeout (1200). The first two let a charter or an instance give a slow suite room without
+    editing the shared gate."""
+    cfg = config.active().gate
+    for value in ((entry or {}).get("timeout"), (cfg.get("timeouts") or {}).get(gate.get("id")),
+                  gate["sensor"].get("timeout")):
+        if value:
+            return float(value)
+    return float(cfg.get("sensor_timeout", 1200))
 
 
-def shell(command, gate, **kw):
+def shell(command, gate, entry=None, **kw):
     """Run a sensor in its own process group, so a timeout kills the test servers and browsers it started
     too (a child holding the output pipe open once hung a deploy for 50 minutes). A timeout is a sensor
     that could not run: impossible, and counted toward a crash loop."""
     p = subprocess.Popen(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                          start_new_session=True, **kw)
-    limit = sensor_timeout(gate)
+    limit = sensor_timeout(gate, entry)
     try:
         out, err = p.communicate(timeout=limit)
         return subprocess.CompletedProcess(command, p.returncode, out, err)
@@ -154,7 +162,7 @@ def run_sensor(gate, entry, repo, rel, pages=None):
                 return "impossible", error
             command = fill(cmd, repo=shlex.quote(str(repo)), path=shlex.quote(str(repo / rel)),
                            file=shlex.quote(page["url"]) if page else "", **sensor_values(gate))
-            process = shell(command, gate, cwd=repo,
+            process = shell(command, gate, entry, cwd=repo,
                             env=dict(pages.environment(page), GLEVELS_PACK=str(pack_dir(gate))))
             label = f"{page['name']} ({page['url']})" if page else rel
             runs.append((label, process))
@@ -168,10 +176,10 @@ def run_sensor(gate, entry, repo, rel, pages=None):
         return result, "\n\n".join(f"{label}\n{(p.stdout + p.stderr).strip()}" for label, p in runs)
     env = dict(os.environ, GLEVELS_PACK=str(pack_dir(gate)), GLEVELS_REPO=str(repo))
     if "{file}" in cmd:
-        runs = [(f, shell(fill(cmd, file=repo / f, repo=repo, **sensor_values(gate)), gate, env=env))
+        runs = [(f, shell(fill(cmd, file=repo / f, repo=repo, **sensor_values(gate)), gate, entry, env=env))
                 for f in files_under(repo, rel, entry.get("paths", ["**"]))]
     else:
-        runs = [(rel, shell(fill(cmd, repo=repo, path=repo / rel, **sensor_values(gate)), gate, env=env))]
+        runs = [(rel, shell(fill(cmd, repo=repo, path=repo / rel, **sensor_values(gate)), gate, entry, env=env))]
     if not runs:
         return "impossible", "no inputs"
     fails = [(f, p) for f, p in runs if p.returncode]

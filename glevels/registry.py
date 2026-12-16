@@ -139,6 +139,11 @@ def declared_index():
     return index
 
 
+def seconds(value):
+    """A timeout must be a positive number of seconds (true and false are not numbers here)."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
 def retired_problems(entry, label, gates):
     """What a retired gate or charter is missing: every RETIRED_FIELDS entry, and a replacement that exists."""
     r = entry.get("retired")
@@ -368,6 +373,8 @@ def lint(gates, charters, today=None, retired=None):
                 problems.append(f"charter {cid}: unknown gate {e['id']}")
             elif e.get("version") != g.get("version"):
                 problems.append(f"charter {cid}: pins {e['id']} v{e.get('version')}, registry has v{g.get('version')}")
+            if "timeout" in e and not seconds(e["timeout"]):
+                problems.append(f"charter {cid}: {e['id']} timeout {e['timeout']!r} must be a positive number of seconds")
         for x in c.get("exceptions", []):
             missing = [f for f in ("gate", "reason", "review", "approved_by") if f not in x]
             if missing:
@@ -378,6 +385,15 @@ def lint(gates, charters, today=None, retired=None):
                 warnings.append(f"charter {cid}: exception for {x['gate']} was due for review {x['review']}")
     problems += sorted(set(DUPLICATES))
     problems += [f"config: {p}" for p in config.active().problems]
+    timeouts = config.active().gate.get("timeouts", {})
+    if not isinstance(timeouts, dict):
+        problems.append("config: [gate.timeouts] must be a table of gate id = seconds")
+        timeouts = {}
+    for gid, value in sorted(timeouts.items()):
+        if not seconds(value):
+            problems.append(f"config: [gate.timeouts] {gid} = {value!r} must be a positive number of seconds")
+        elif gid not in gates:
+            warnings.append(f"config: [gate.timeouts] names {gid}, which no loaded pack defines")
     # Membership is declared by each repo. A charter still listing repos works for a repo that declares
     # nothing, and says so here until the repos declare it themselves.
     for cid, c in charters.items():

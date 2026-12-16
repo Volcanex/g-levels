@@ -250,3 +250,65 @@ def test_a_hung_sensor_is_stopped_and_impossible(tmp_path):
     gate = {"sensor": {"run": "sleep 30 & sleep 30", "timeout": 1}}
     result, out = cli.run_sensor(gate, {}, tmp_path, "")
     assert result == "impossible" and "timed out" in out
+
+
+@pytest.fixture
+def timeout_config(tmp_path, monkeypatch):
+    """Load an instance config with the given [gate] tables; the session's config comes back afterwards."""
+    def use(text):
+        cfgfile = tmp_path / "timeouts.toml"
+        write(cfgfile, 'instance = "t"\npacks = ["core"]\n' + text)
+        monkeypatch.setenv("GLEVELS_CONFIG", str(cfgfile))
+        config.reset()
+        return config.active()
+    yield use
+    config.reset()
+
+
+def test_timeout_precedence_charter_then_instance_then_gate_then_default(timeout_config):
+    from glevels import cli
+    timeout_config('[gate]\nsensor_timeout = 1200\n[gate.timeouts]\n"correct.x.slow" = 600\n')
+    slow = {"id": "correct.x.slow", "sensor": {"run": "true", "timeout": 300}}
+    plain = {"id": "correct.x.plain", "sensor": {"run": "true"}}
+    own = {"id": "correct.x.own", "sensor": {"run": "true", "timeout": 300}}
+    assert cli.sensor_timeout(slow, {"id": "correct.x.slow", "timeout": 3600}) == 3600  # the charter entry wins
+    assert cli.sensor_timeout(slow, {"id": "correct.x.slow"}) == 600  # then the instance's [gate.timeouts]
+    assert cli.sensor_timeout(own, {"id": "correct.x.own"}) == 300  # then the gate's own [sensor] timeout
+    assert cli.sensor_timeout(plain, {"id": "correct.x.plain"}) == 1200  # then [gate] sensor_timeout
+    assert cli.sensor_timeout(plain) == 1200
+
+
+def test_a_charter_entry_timeout_stops_the_sensor(tmp_path, timeout_config):
+    from glevels import cli
+    timeout_config('[gate.timeouts]\n"correct.x.hang" = 30\n')
+    gate = {"id": "correct.x.hang", "sensor": {"run": "sleep 30", "timeout": 30}}
+    result, out = cli.run_sensor(gate, {"id": "correct.x.hang", "timeout": 1}, tmp_path, "")
+    assert result == "impossible" and "timed out after 1s" in out
+
+
+def test_a_repo_config_adds_gate_timeouts_to_the_users(tmp_path, monkeypatch):
+    user = tmp_path / "home" / "glevels" / "config.toml"
+    write(user, 'instance = "op"\npacks = ["core"]\n[gate]\nsensor_timeout = 900\n[gate.timeouts]\n"correct.a.b" = 60\n')
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GLEVELS_CONFIG", raising=False)
+    repo = tmp_path / "repo"
+    write(repo / ".glevels" / "config.toml", '[gate.timeouts]\n"correct.c.d" = 90\n')
+    cfg = config.load(repo)
+    assert cfg.gate["sensor_timeout"] == 900 and cfg.gate["timeouts"] == {"correct.a.b": 60, "correct.c.d": 90}
+
+
+def test_lint_holds_timeouts_to_positive_seconds(instance, monkeypatch):
+    tmp, repo = instance
+    cfgfile = Path(os.environ["GLEVELS_CONFIG"])
+    cfgfile.write_text(cfgfile.read_text() + '[gate.timeouts]\n"correct.demo.flag" = -5\n"correct.demo.nowhere" = 60\n')
+    config.reset()
+    gates, charters = registry.load_gates(), registry.load_charters()
+    charters["demo"]["gates"][0]["timeout"] = "an hour"
+    charters["demo"]["gates"][1]["timeout"] = True
+    charters["demo"]["gates"][2]["timeout"] = 3600
+    problems, warnings = registry.lint(gates, charters)
+    assert "charter demo: correct.demo.flag timeout 'an hour' must be a positive number of seconds" in problems
+    assert "charter demo: correct.demo.crash timeout True must be a positive number of seconds" in problems
+    assert not any("correct.demo.secret timeout" in p for p in problems)
+    assert "config: [gate.timeouts] correct.demo.flag = -5 must be a positive number of seconds" in problems
+    assert "config: [gate.timeouts] names correct.demo.nowhere, which no loaded pack defines" in warnings

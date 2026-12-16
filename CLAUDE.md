@@ -15,7 +15,8 @@ gsp-fasra at `.glevels/packs/fasra`. The theory is in Volcanex/g-research
 
 - **Config** (`glevels/config.py`): `GLEVELS_CONFIG`, else `<repo>/.glevels/config.toml` over
   `~/.config/glevels/config.toml`. Keys: `instance`, `packs`, `pack_paths`, `ledger`, `base`,
-  `repos`, `alert`, `[auto_waive]`, `[env]` (handed to every sensor). Relative paths are from where
+  `repos`, `alert`, `[auto_waive]`, `[gate]` (`sensor_timeout`, `[gate.timeouts]`: see Sensor
+  timeouts below), `[env]` (handed to every sensor). Relative paths are from where
   the config file really lives; `{here}` is that directory. A repo config naming another instance
   keeps only the operator's `alert`, so a client repo runs its own rules on Gabriel's machines.
   `glevels pack list` shows what loaded.
@@ -188,6 +189,15 @@ so a push hook and the deploy after it run once. Review-only gates are listed, n
 an independent reviewer). Exit 0 clear, 1 blocked, 2 config error. Where it is wired: g-studio's
 `.githooks/pre-push` and `deploy/h2/install-host.sh` (`deploy/h2/gate.sh`); gsp-fasra's
 `os/dev/stage promote` and its `.github/workflows/glevels.yml`.
+
+**Sensor timeouts.** Every sensor runs in its own process group and is stopped, whole, when it
+outlives its time: that is `impossible` and counts toward a crash loop. The time is the first set of:
+the charter's `[[gates]]` entry `timeout = <seconds>` (holds wherever that charter's entry is the one
+in scope, so a slow suite in one product gets room without touching the shared gate), the instance
+config's `[gate.timeouts]` keyed by gate id (a repo config's table adds to the user's, per id), the
+gate's own `[sensor] timeout`, then `[gate] sensor_timeout` (1200). Lint refuses a timeout that is
+not a positive number and warns about a `[gate.timeouts]` id no pack defines. Gabriel's g-studio
+charter gives tenant-isolation and path-confinement 3600.
 
 **Override, never silent.** Gates must be able to run automatically, and the orchestrator can
 overrule one when it is overkill:
