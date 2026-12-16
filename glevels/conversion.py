@@ -13,7 +13,9 @@ view, chart, filter, drill, action, export, state, motion, and status missing, m
 folder are one flow: they share the old screen's endpoints and the new view's source.
 
 Refused, exit 2: a file that does not parse or lacks a field, a duplicate id, met with no evidence, met with no view
-to check it against, waived with no waived_by, reason and review date, a decision other than convert with no reason.
+to check it against, waived with no waived_by, reason and review date, a decision other than convert with no reason,
+a view that is not a file or folder in the repo. View names are relative to the repo: one that resolves outside it
+(absolute, ../, a symlink out) is refused and never walked, and an entry that cannot be listed or read is skipped.
 Catches, exit 1: a capability still missing, a capability marked met whose endpoint the view's source never names,
 and a path under /api/ in the view's source that no capability of the flow names and no added line explains. A path inside a
 URL with a scheme (https://host/api/...) is another site's, not a call, and is skipped. A bare path counts, comments too.
@@ -27,6 +29,7 @@ Exit 0: nothing missing and the calls agree.
 """
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -136,7 +139,7 @@ def read_page(path, refusals):
 def source_paths(files):
     found = {}
     for f in files:
-        text = URL.sub(" ", TEMPLATE.sub("{}", f.read_text(errors="replace")))
+        text = URL.sub(" ", TEMPLATE.sub("{}", read(f)))
         for m in SOURCE_PATH.finditer(text):
             raw = m.group(0)
             found.setdefault((tuple(segments(raw)), raw.endswith("/")), f.name)
@@ -144,7 +147,7 @@ def source_paths(files):
 
 
 def registry_entries(path):
-    text = path.read_text(errors="replace")
+    text = read(path)
     if path.suffix == ".json":
         try:
             data = json.loads(text)
@@ -172,12 +175,12 @@ def registries(files, root):
     found = []
     while queue:
         p = queue.pop(0).resolve()
-        if p in found or not p.is_file():
+        if p in found or not is_file(p) or (stop and not within(p, stop)):
             continue
         found.append(p)
         queue.append(p.with_name("calls.json"))
         if p.suffix == ".js":
-            queue += [p.parent / imp for imp in JS_IMPORT.findall(p.read_text(errors="replace"))]
+            queue += [p.parent / imp for imp in JS_IMPORT.findall(read(p))]
     return found
 
 
@@ -190,23 +193,74 @@ def registry_calls(files, root):
     for f in files:
         if f.name in REGISTRY_NAMES:
             continue
-        for name in CALL_NAME.findall(f.read_text(errors="replace")):
+        for name in CALL_NAME.findall(read(f)):
             if name in entries:
                 path = TEMPLATE.sub("{}", entries[name])
                 found.setdefault((tuple(segments(path)), path.endswith("/")), f"{f.name} ({name})")
     return found
 
 
+def within(path, base):
+    """True when path, symlinks resolved, is base or inside it."""
+    try:
+        return path.resolve().is_relative_to(base.resolve())
+    except (OSError, RuntimeError):
+        return False
+
+
+def is_file(path):
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
+def is_dir(path):
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def read(path):
+    """A file's text, or "" when it cannot be read: one unreadable file never stops the sensor."""
+    try:
+        return path.read_text(errors="replace")
+    except OSError:
+        return ""
+
+
+def walk(folder, base):
+    """Source files under folder, never leaving base: symlinked folders are not followed, a file linking out
+    is left out, and an entry that cannot be listed or read is skipped instead of stopping the sensor."""
+    out = []
+    for top, dirs, names in os.walk(folder, onerror=lambda error: None):
+        for n in names:
+            f = Path(top) / n
+            if f.suffix in SOURCE_TYPES and is_file(f) and os.access(f, os.R_OK) and within(f, base):
+                out.append(f)
+    return sorted(out)
+
+
 def source_files(root, names):
+    """The view's source files, and (name, why) for each name that gives none. Names are relative to the
+    repo (root, else the current directory). A name that resolves outside it, absolute or by ../ or a
+    symlink, is reported and never walked: one that resolved to / once walked the whole host into /proc."""
+    base = Path(root) if root is not None else Path.cwd()
     files, absent = [], []
     for name in names:
-        p = Path(name) if Path(name).is_absolute() or root is None else root / name
-        if p.is_file():
-            files.append(p)
-        elif p.is_dir():
-            files += sorted(f for f in p.rglob("*") if f.is_file() and f.suffix in SOURCE_TYPES)
+        p = Path(name) if Path(name).is_absolute() else base / name
+        if not within(p, base):
+            absent.append((name, f"resolves outside the repo root {base}, so it is not read (name it relative to the repo)"))
+        elif is_file(p):
+            if os.access(p, os.R_OK):
+                files.append(p)
+            else:
+                absent.append((name, "cannot be read"))
+        elif is_dir(p):
+            files += walk(p, base)
         else:
-            absent.append(name)
+            absent.append((name, f"is not a file or folder under {base}"))
     return files, absent
 
 
@@ -225,8 +279,8 @@ def check_flow(folder, paths, root, extra_src, refusals):
                 added += endpoints(line.get("endpoint", ""))
         views += [v for v in page.get("view", []) if v not in views]
     files, absent = source_files(root, views)
-    for name in absent:
-        refusals.append(f"{folder}: view {name} is not a file or folder under {root}")
+    for name, why in absent:
+        refusals.append(f"{folder}: view {name} {why}")
     has_met = any(c.get("status") == "met" for _, page in counted for c in page["capabilities"] if isinstance(c, dict))
     if has_met and not files:
         refusals.append(f"{folder}: capabilities are marked met but no view source is named to check them against")

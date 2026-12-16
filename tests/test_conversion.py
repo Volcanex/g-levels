@@ -215,3 +215,49 @@ def test_a_path_inside_another_sites_url_is_not_a_call_but_a_bare_one_is(repo, c
     assert code == 0, out
     code, out = run(repo, {"start": page(caps, view=["views/start"])}, source + "// mirrors geo/api/supergraph.py\n", capsys)
     assert code == 1 and "view.js calls /api/supergraph.py, which the old screen never called" in out
+
+
+BOTH = [cap("start.01", endpoint="GET /api/geo/onboarding/status?save_id=", **MET),
+        cap("start.02", kind="drill", endpoint="GET /api/geo/reports/{id}/full", **MET)]
+
+
+@pytest.fixture
+def outside(tmp_path_factory):
+    """A folder beside the repo holding a view file that must never be read."""
+    out = tmp_path_factory.mktemp("outside")
+    (out / "leak.js").write_text("fetch('/api/geo/leak')\n")
+    return out
+
+
+def test_a_view_name_outside_the_repo_is_refused_and_never_walked(repo, outside, capsys):
+    # Fasra CI: a view name resolving to / walked the host until rglob died on /proc/1/cwd.
+    import os
+    for name in ("/", "../..", str(outside), os.path.relpath(outside, repo), "views/../../" + outside.name):
+        code, out = run(repo, {"start": page(BOTH, view=["views/start", name])}, SOURCE, capsys)
+        assert code == 2, out
+        assert f"view {name} resolves outside the repo root" in out and "leak" not in out
+
+
+def test_a_view_folder_skips_links_out_and_unreadable_entries(repo, outside, capsys):
+    import os
+    views = repo / "views/start"
+    (views / "out").symlink_to(outside, target_is_directory=True)
+    (views / "leak.js").symlink_to(outside / "leak.js")
+    (views / "root").symlink_to("/", target_is_directory=True)
+    if os.path.exists("/proc/1"):
+        (views / "proc.js").symlink_to("/proc/1/cwd")
+    locked, unreadable = views / "locked", views / "unreadable.js"
+    locked.mkdir()
+    (locked / "hidden.js").write_text("fetch('/api/geo/hidden')\n")
+    unreadable.write_text("fetch('/api/geo/hidden')\n")
+    locked.chmod(0)
+    unreadable.chmod(0)
+    try:
+        code, out = run(repo, {"start": page(BOTH, view=["views/start"])}, SOURCE, capsys)
+    finally:
+        locked.chmod(0o755)
+        unreadable.chmod(0o644)
+    assert code == 0, out
+    assert "leak" not in out
+    if os.geteuid() != 0:  # root reads a mode-0 file, so only an ordinary user proves the skip
+        assert "hidden" not in out
