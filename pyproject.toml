@@ -1,6 +1,6 @@
 [project]
 name = "g-levels"
-version = "1.0.4"
+version = "1.0.5"
 description = "Gates and charters for agentic development: checks that stop a class of flaw from recurring, scoped by charters, with results recorded"
 requires-python = ">=3.11"
 dependencies = []
@@ -8,7 +8,7 @@ dependencies = []
 [project.optional-dependencies]
 # frames.py and motion.py read frames with numpy and Pillow; videocheck.py needs numpy.
 video = ["numpy", "pillow"]
-# engines.py, pacing.py and lake/ drive Playwright for Python; the .mjs halves use Node's playwright.
+# engines.py and pacing.py drive Playwright for Python; the .mjs halves use Node's playwright.
 browser = ["playwright"]
 mesh = ["numpy"]
 
@@ -30,7 +30,7 @@ build-backend = "setuptools.build_meta"
 include = ["glevels*"]
 
 [tool.setuptools.package-data]
-glevels = ["*.mjs", "*.json", "rules/**/*", "lake/*", "lake/**/*", "adapters/*", "adapters/**/*"]
+glevels = ["*.mjs", "*.json", "rules/**/*", "adapters/*", "adapters/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
