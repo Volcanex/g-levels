@@ -12,7 +12,9 @@ A capability is {"id", "kind", "what", "where", "endpoint", "writes", "spends", 
 view, chart, filter, drill, action, export, state, motion, and status missing, met or waived. The files in one
 folder are one flow: they share the old screen's endpoints and the new view's source.
 
-Refused, exit 2: a file that does not parse or lacks a field, a duplicate id, met with no evidence, met with no view
+Exit 2 means the checker could not run: a target that does not exist, or no parity files.
+Refused, exit 1, because a bad record is a fault to fix and never a reason to pass: a file that does not parse or
+lacks a field, a duplicate id, an unknown kind or status, met with no evidence, met with no view
 to check it against, waived with no waived_by, reason and review date, a decision other than convert with no reason,
 a view that is not a file or folder in the repo. View names are relative to the repo: one that resolves outside it
 (absolute, ../, a symlink out) is refused and never walked, and an entry that cannot be listed or read is skipped.
@@ -350,10 +352,9 @@ def main(argv=None) -> int:
         leads += [f"{name}: {x}" for x in l]
     print(f"\ntotal: {met} of {total} met, {total - met - waived} missing, {waived} waived, across {sum(len(p) for p in flows.values())} old pages")
     if refusals:
-        print("\nimpossible: the files cannot be trusted as they stand")
+        print(f"\nrefused: {len(refusals)}, the records cannot be trusted as they stand")
         for r in refusals:
             print(f"  {r}")
-        return 2
     if catches:
         print(f"\nblocking: {len(catches)}")
         if not a.summary:
@@ -363,7 +364,7 @@ def main(argv=None) -> int:
         print(f"\nfor the reviewer: {len(leads)}")
         for l in leads:
             print(f"  {l}")
-    return 1 if catches else 0
+    return 1 if refusals or catches else 0
 
 
 if __name__ == "__main__":

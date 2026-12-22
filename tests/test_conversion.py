@@ -67,17 +67,17 @@ def test_clean_flow_passes(repo, capsys):
 def test_met_with_no_evidence_is_refused(repo, capsys):
     caps = [cap("start.01", status="met", evidence=" ")]
     code, out = run(repo, {"start": page(caps, view=["views/start"])}, SOURCE, capsys)
-    assert code == 2 and "start.01: met with no evidence" in out
+    assert code == 1 and "start.01: met with no evidence" in out
 
 
 def test_met_with_no_view_to_check_is_refused(repo, capsys):
     code, out = run(repo, {"start": page([cap("start.01", **MET)])}, None, capsys)
-    assert code == 2 and "marked met but no view source is named" in out
+    assert code == 1 and "marked met but no view source is named" in out
 
 
 def test_a_builder_cannot_waive_alone(repo, capsys):
     code, out = run(repo, {"start": page([cap("start.01", status="waived")])}, None, capsys)
-    assert code == 2 and "only the owner waives" in out
+    assert code == 1 and "only the owner waives" in out
 
 
 def test_an_owner_waiver_passes_and_is_always_shown(repo, capsys):
@@ -111,7 +111,7 @@ def test_an_added_call_needs_a_reason_and_becomes_a_lead(repo, capsys):
     assert code == 0, out
     assert "added endpoint /api/core/auth/actor" in out
     code, out = run(repo, {"start": page(caps, view=["views/start"], added=[{"endpoint": "GET /api/core/auth/actor"}])}, source, capsys)
-    assert code == 2 and "an added line needs an endpoint under /api/ and a why" in out
+    assert code == 1 and "an added line needs an endpoint under /api/ and a why" in out
 
 
 def test_a_path_built_from_a_prefix_is_a_lead_not_a_pass(repo, capsys):
@@ -144,13 +144,25 @@ def test_a_page_the_owner_retired_is_not_counted(repo, capsys):
 def test_broken_files_are_refused(repo, capsys):
     (repo / "convert/start/parity/bad.json").write_text("{not json")
     code, out = run(repo, {"start": page([cap("a.01"), cap("a.01", kind="graph")])}, None, capsys)
-    assert code == 2
+    assert code == 1
     assert "bad.json: does not read as JSON" in out and "a.01: id used twice" in out and "kind 'graph'" in out
 
 
 def test_no_parity_files_cannot_run(tmp_path, capsys):
     assert conversion.main([str(tmp_path)]) == 2
     assert "impossible: no parity files found" in capsys.readouterr().out
+
+
+def test_a_target_that_does_not_exist_cannot_run(tmp_path, capsys):
+    assert conversion.main([str(tmp_path / "gone")]) == 2
+    assert "impossible:" in capsys.readouterr().out
+
+
+def test_a_malformed_record_fails_and_still_shows_the_other_catches(repo, capsys):
+    code, out = run(repo, {"start": page([cap("start.01", kind="read"), cap("start.02")])}, "", capsys)
+    assert code == 1
+    assert "refused: 1" in out and "impossible" not in out
+    assert "blocking: " in out and "missing start.02" in out
 
 
 def registry(repo, folder, entries, js=False):
@@ -234,7 +246,7 @@ def test_a_view_name_outside_the_repo_is_refused_and_never_walked(repo, outside,
     import os
     for name in ("/", "../..", str(outside), os.path.relpath(outside, repo), "views/../../" + outside.name):
         code, out = run(repo, {"start": page(BOTH, view=["views/start", name])}, SOURCE, capsys)
-        assert code == 2, out
+        assert code == 1, out
         assert f"view {name} resolves outside the repo root" in out and "leak" not in out
 
 
