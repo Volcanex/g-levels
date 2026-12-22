@@ -398,7 +398,7 @@ def cmd_gate(a):
                 detail = out
                 sig = waivers.signature(out) if result == "caught" else None
                 record(gid, g["version"], e["charter"], name, "", result,
-                       (out or "")[:2000 if result == "met" else 500], by=by,
+                       (out or "")[:2000 if result == "met" and g["sensor"].get("report") is True else 500], by=by,
                        candidate=candidate, mode="gate", sig=sig)
                 log = rows()
                 if result in ("caught", "impossible"):
