@@ -337,3 +337,22 @@ def test_lint_holds_timeouts_to_positive_seconds(instance, monkeypatch):
     assert not any("correct.demo.secret timeout" in p for p in problems)
     assert "config: [gate.timeouts] correct.demo.flag = -5 must be a positive number of seconds" in problems
     assert "config: [gate.timeouts] names correct.demo.nowhere, which no loaded pack defines" in warnings
+
+
+def test_a_reporting_sensor_says_what_a_pass_leaves_open(instance, capsys):
+    """report = true prints the last paragraph on met, the first time and when the tree was already met."""
+    tmp, repo = instance
+    gate = tmp / "pack" / "gates" / "correct.demo.flag.toml"
+    gate.write_text(gate.read_text().replace(
+        'run = "', 'run = "echo long list; echo; echo 3 known gaps; ') + "report = true\n")
+    for _ in range(2):
+        r = glevels("gate", "--repo", str(repo), "--gate", "correct.demo.flag", cwd=repo)
+        assert r.returncode == 0 and "3 known gaps" in r.stdout and "long list" not in r.stdout, r.stdout + r.stderr
+    commit(repo, "FAIL", "x" * 1500)
+    r = glevels("gate", "--repo", str(repo), "--gate", "correct.demo.flag", cwd=repo)
+    assert r.returncode == 1 and "x" * 1500 in r.stdout
+    gate.write_text(gate.read_text().replace("report = true", 'report = "yes"'))
+    registry._INDEX.clear()
+    config.activate(repo)
+    problems, _ = registry.lint(registry.load_gates(), registry.load_charters())
+    assert any("correct.demo.flag: sensor report must be true or false" in p for p in problems)

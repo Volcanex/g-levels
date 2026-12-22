@@ -212,11 +212,13 @@ def run_sensor(gate, entry, repo, rel, pages=None):
     if not runs:
         return "impossible", "no inputs"
     fails = [(f, p) for f, p in runs if p.returncode]
+    report = gate["sensor"].get("report") is True
     if not fails:
-        return "met", f"{len(runs)} files"
+        said = runs[-1][1].stdout.strip().split("\n\n")[-1] if report else ""
+        return "met", said or f"{len(runs)} files"
     cannot = gate["sensor"].get("cannot_run_exit")
     result = "impossible" if all(cannot_run(p.returncode, cannot) for _, p in fails) else "caught"
-    return result, "\n\n".join(f"{f}\n{(p.stdout + p.stderr).strip()[-800:]}" for f, p in fails)
+    return result, "\n\n".join(f"{f}\n{(p.stdout + p.stderr).strip()[-2400 if report else -800:]}" for f, p in fails)
 
 
 def cmd_check(a):
@@ -377,6 +379,8 @@ def cmd_gate(a):
         for i, (e, g) in enumerate(picked, 1):
             gid, blocking = g["id"], bool(e.get("blocking"))
             started = time.monotonic()
+            past = [r for r in log if r.get("mode") == "gate" and r["gate"] == gid and r["version"] == g["version"]
+                    and r["repo"] == name and r.get("candidate") == candidate and r["result"] == "met"]
             mechanical = g["sensor"]["type"] == "command" or "run" in g["sensor"]
             w = waivers.active(log, gid, g["version"], name, candidate)
             if e["waiver"]:
@@ -385,16 +389,16 @@ def cmd_gate(a):
                 result, detail = "waived", f"{w['waiver'].get('kind', 'manual')} by {w.get('by')}: {w.get('note')}"
             elif not mechanical:
                 result, detail = "review", "needs an independent reviewer (glevels brief --review); not run at deploy"
-            elif any(r.get("mode") == "gate" and r["gate"] == gid and r["version"] == g["version"]
-                     and r["repo"] == name and r.get("candidate") == candidate and r["result"] == "met"
-                     for r in log):
-                result, detail = "met", "already met on this tree"
+            elif past:
+                result, detail = "met", (past[-1].get("note") if g["sensor"].get("report") is True else None) \
+                    or "already met on this tree"
             else:
                 progress(f"[{i}/{len(picked)}] {gid} running")
                 result, out = run_sensor(g, e, repo, "", pages)
                 detail = out
                 sig = waivers.signature(out) if result == "caught" else None
-                record(gid, g["version"], e["charter"], name, "", result, (out or "")[:500], by=by,
+                record(gid, g["version"], e["charter"], name, "", result,
+                       (out or "")[:2000 if result == "met" else 500], by=by,
                        candidate=candidate, mode="gate", sig=sig)
                 log = rows()
                 if result in ("caught", "impossible"):
@@ -422,6 +426,8 @@ def cmd_gate(a):
     width = max((len(r[0]) for r in report), default=10)
     for gid, blocking, result, detail in report:
         print(f"  {result:<10} {gid:<{width}}{'  (blocking)' if blocking else ''}")
+        if result == "met" and gates[gid]["sensor"].get("report") is True:
+            print("    " + (detail or "").replace("\n", "\n    "))
         if result in ("caught", "impossible") or (result == "waived" and detail):
             text = (detail or "").strip()
             if result != "waived":

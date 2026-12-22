@@ -338,6 +338,8 @@ def lint(gates, charters, today=None, retired=None):
         s = g.get("sensor", {})
         if s.get("type") not in SENSORS:
             problems.append(f"gate {gid}: sensor type must be one of {tuple(SENSORS)}")
+        elif not isinstance(s.get("report", False), bool):
+            problems.append(f"gate {gid}: sensor report must be true or false")
         elif SENSORS[s["type"]] not in s:
             problems.append(f"gate {gid}: {s['type']} sensor needs {SENSORS[s['type']]}")
         if "skill" in g and SKILLS.is_dir() and not (SKILLS / g["skill"] / "SKILL.md").exists():

@@ -237,7 +237,9 @@ tracked file matching the charter's `paths`. A review sensor prints its rubric a
 waits for `glevels record`. A review sensor may also carry a `run` command, its
 mechanical half: `check` runs it and logs a catch before printing the rubric.
 `cannot_run_exit` names the exit code that means the sensor could not run, logged
-as `impossible` rather than a catch (ganti uses 2 for absolutes, so it is opt-in). `caught` is logged when a sensor fails, so the counts
+as `impossible` rather than a catch (ganti uses 2 for absolutes, so it is opt-in).
+`report = true` makes `gate` print the last paragraph of a passing sensor's output, for a sensor whose pass still
+leaves something to say (conversion.py's known gaps). `caught` is logged when a sensor fails, so the counts
 show catches as well as final results.
 
 ### Page and screen inputs

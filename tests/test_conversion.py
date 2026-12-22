@@ -273,3 +273,160 @@ def test_a_view_folder_skips_links_out_and_unreadable_entries(repo, outside, cap
     assert "leak" not in out
     if os.geteuid() != 0:  # root reads a mode-0 file, so only an ordinary user proves the skip
         assert "hidden" not in out
+
+
+BUILT = "const K = KINDS[kind]\ncore.call(K.api + '.list')\n"
+KINDS_JS = "export const KINDS = {a: {api: 'fanout'}, b: {api: 'site_pulse'}, c: {api: 'gone'}}\n"
+BUILT_CALLS = json.dumps([{"name": f"{k}.{verb}", "method": "GET", "path": f"/api/geo/{k}/{verb}"}
+                          for k in ("fanout", "site_pulse") for verb in ("list", "delete")])
+
+
+def built_flow(repo, capsys, view=BUILT, kinds=KINDS_JS, calls=BUILT_CALLS, endpoints=("fanout", "site_pulse")):
+    (repo / "views/start/kinds.js").write_text(kinds)
+    (repo / "views/start/calls.json").write_text(calls)
+    caps = [cap(f"start.{e}", endpoint=f"GET /api/geo/{e}/list", **MET) for e in endpoints]
+    return run(repo, {"start": page(caps, view=["views/start"])}, view, capsys)
+
+
+def test_a_name_built_from_a_kind_counts_once_per_kind(repo, capsys):
+    code, out = built_flow(repo, capsys)
+    assert code == 0, out
+
+
+@pytest.mark.parametrize("broken", [
+    {"view": BUILT.replace(".list", ".delete")},                      # the page stops asking for the list
+    {"kinds": KINDS_JS.replace("site_pulse", "other")},               # the kind goes
+    {"calls": BUILT_CALLS.replace('"site_pulse.list"', '"x.list"')},  # the registry entry goes
+])
+def test_a_built_name_still_needs_its_kind_its_verb_and_its_entry(repo, capsys, broken):
+    code, out = built_flow(repo, capsys, **broken)
+    assert code == 1 and "never names /api/geo/site_pulse/list: start.site_pulse" in out
+
+
+def test_a_built_name_the_old_screen_never_called_is_a_catch(repo, capsys):
+    code, out = built_flow(repo, capsys, endpoints=("fanout",))
+    assert code == 1 and "site_pulse.list) calls /api/geo/site_pulse/list, which the old screen never called" in out
+
+
+def flow(repo, name, caps, stem="page", **over):
+    folder = repo / "convert" / name / "parity"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{stem}.json").write_text(json.dumps(page(caps, **over)))
+
+
+def ratchet(repo, capsys, *extra):
+    code = conversion.main([str(repo), "--baseline", "convert/baseline.json", *extra])
+    return code, capsys.readouterr().out
+
+
+@pytest.fixture
+def known(repo, capsys):
+    """Two flows with three known gaps, one built row, and the baseline that lists them."""
+    (repo / "views/start/view.js").write_text("export const View = 1\n")
+    flow(repo, "start", [cap("start.01"), cap("start.02"), cap("start.03", **MET)], view=["views/start"])
+    flow(repo, "team", [cap("team.01")])
+    assert ratchet(repo, capsys, "--update", "--seed")[0] == 0
+    return repo
+
+
+def unwritten(repo, capsys, *args):
+    """--update must refuse, leaving the baseline as it was."""
+    path = repo / "convert/baseline.json"
+    before = path.read_text() if path.exists() else None
+    code, _ = ratchet(repo, capsys, "--update", *args)
+    assert code == 1 and (path.read_text() if path.exists() else None) == before
+
+
+def test_known_gaps_pass_and_are_still_counted(known, capsys):
+    code, out = ratchet(known, capsys)
+    assert code == 0
+    assert out.strip().split("\n\n")[-1] == ("met, no new gap. NOT complete: 3 known gaps are still not built, "
+                                             "by flow: start 2, team 1")
+    assert conversion.main([str(known)]) == 1  # without the baseline nothing changes
+
+
+def test_a_new_gap_fails_even_when_another_closed(known, capsys):
+    flow(known, "start", [cap("start.01", **MET), cap("start.02"), cap("start.03")], view=["views/start"])
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "new: start: missing start.03" in out and "2 known gaps are still not built" in out
+    unwritten(known, capsys)
+
+
+def test_a_new_kind_of_catch_on_a_known_row_fails(known, capsys):
+    flow(known, "start", [cap("start.01", endpoint="GET /api/geo/nowhere", **MET), cap("start.02"),
+                          cap("start.03", **MET)], view=["views/start"])
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "new: start: marked met, but the view's source never names /api/geo/nowhere" in out
+    unwritten(known, capsys)
+
+
+def test_a_new_call_fails(known, capsys):
+    (known / "views/start/view.js").write_text("fetch('/api/geo/other')\n")
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "new: start: view.js calls /api/geo/other" in out
+    unwritten(known, capsys)
+
+
+def test_a_fixed_gap_left_in_the_baseline_fails_until_updated(known, capsys):
+    flow(known, "start", [cap("start.01", **MET), cap("start.02"), cap("start.03", **MET)], view=["views/start"])
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "listed but no longer a gap: start: start.01 (missing)" in out
+    assert ratchet(known, capsys, "--update")[0] == 0
+    assert json.loads((known / "convert/baseline.json").read_text())["gaps"] == {
+        "start": {"missing": ["start.02"]}, "team": {"missing": ["team.01"]}}
+    assert ratchet(known, capsys)[0] == 0
+
+
+def test_a_malformed_record_fails_and_is_never_listed(known, capsys):
+    flow(known, "team", [cap("team.01", kind="gadget")])
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "refused: " in out and "gadget" in out and "1 refused" in out
+    unwritten(known, capsys)
+    (known / "convert/baseline.json").unlink()
+    unwritten(known, capsys, "--seed")
+
+
+def test_a_record_file_that_is_not_json_fails(known, capsys):
+    (known / "convert/team/parity/page.json").write_text("{")
+    assert ratchet(known, capsys)[0] == 1
+    unwritten(known, capsys)
+
+
+def test_a_deleted_record_flow_or_convert_folder_fails(known, capsys):
+    flow(known, "team", [cap("team.02", **MET)], stem="built", view=["views/start"])
+    assert "record not in the baseline: team/built" in ratchet(known, capsys)[1]
+    assert ratchet(known, capsys, "--update")[0] == 0
+    (known / "convert/team/parity/built.json").unlink()  # held no gap, and still counts
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "gone: the record team/built" in out
+    (known / "convert/team/parity/page.json").unlink()
+    (known / "convert/team/parity").rmdir()
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "gone: the record team/page" in out
+    unwritten(known, capsys)
+    (known / "convert/start/parity/page.json").unlink()
+    assert ratchet(known, capsys)[0] == 1
+
+
+def test_a_deleted_or_renamed_row_fails(known, capsys):
+    flow(known, "start", [cap("start.01"), cap("start.02")])
+    assert "gone: the record start/page has 2 rows and had 3" in ratchet(known, capsys)[1]
+    unwritten(known, capsys)
+    flow(known, "start", [cap("start.01"), cap("start.09", **MET), cap("start.03", **MET)], view=["views/start"])
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "gone: start: start.02" in out
+    unwritten(known, capsys)
+
+
+@pytest.mark.parametrize("text", [None, "{", "[]", '{"records": {}}', '{"records": {}, "gaps": {"a": {"missing": ["x", "x"]}}}'])
+def test_a_missing_or_broken_baseline_fails(known, capsys, text):
+    path = known / "convert/baseline.json"
+    path.unlink() if text is None else path.write_text(text)
+    code, out = ratchet(known, capsys)
+    assert code == 1 and "no usable baseline" in out
+    unwritten(known, capsys)
+
+
+def test_seed_never_replaces_a_baseline(known, capsys):
+    flow(known, "team", [cap("team.01"), cap("team.02")])
+    unwritten(known, capsys, "--seed")

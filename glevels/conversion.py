@@ -2,6 +2,7 @@
 """The sensor for correct.fasra.conversion-parity: a converted screen against the list of what the old one could do.
 
     python3 conversion.py TARGET [TARGET ...] [--root DIR] [--src PATH ...] [--summary]
+    python3 conversion.py REPO --baseline FILE [--update [--seed]]
 
 TARGET is a parity file, a folder of them, or a repo (read as its convert/*/parity/*.json). One file per old page:
   {"old": "/address", "source": "file in the old repo", "title": "", "purpose": "", "capabilities": [...],
@@ -24,16 +25,31 @@ URL with a scheme (https://host/api/...) is another site's, not a call, and is s
 Call registries: a file named calls.js or calls.json lists calls by name ({name, method, path, ...}). It is read as a
 registry, never as source, so its paths count only for the names the flow's other view files use ('stats.list').
 The registries read are any the view lists, any in the folder of a view file or a folder above it up to the repo,
-the calls.js files those import, and the calls.json beside each.
+the calls.js files those import, and the calls.json beside each. A name built from a kind, K.api + '.list', counts
+once for each value the same view files give that property (api: 'fanout') when the registry lists the joined name.
 Leads under "for the reviewer", never blocking: capabilities that write or spend, added endpoints, waived lines, and
 paths the source builds from a prefix, which need reading by hand.
 Exit 0: nothing missing and the calls agree.
+
+With --baseline FILE (relative to REPO) the check is a ratchet, for a repo whose old gaps are known and not yet
+built. FILE holds {"records": {"flow/page": rows}, "gaps": {"flow": {"missing": ["row id", ...]}}}: one entry per
+flow, row and kind of catch. Exit 0 when every catch is listed and every entry is still a catch. Exit 1 on:
+  - a refused record, which is never listed
+  - a catch FILE does not list
+  - an entry that is no longer a catch (built, waived or left out by the owner): --update drops it
+  - an entry whose row is gone, a record that is gone or has fewer rows, or a record FILE does not list
+  - FILE missing or unreadable
+Kinds: "missing", "unnamed /api/..." (met, but the view never names that endpoint), and "unexplained call", whose id is
+the path. --update only drops entries and adds records. It writes nothing while anything else fails, so a new gap is
+built, or waived by the owner, never added. --update --seed writes the first FILE. The last paragraph always
+gives the known gaps still open, so a pass never reads as nothing missing.
 """
 import argparse
 import json
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 KINDS = ("view", "chart", "filter", "drill", "action", "export", "state", "motion")
@@ -48,6 +64,7 @@ URL = re.compile(r"""[A-Za-z][A-Za-z0-9+.\-]*://[^\s'"`<>()]*""")
 SOURCE_TYPES = (".js", ".mjs", ".jsx", ".ts", ".tsx", ".html")
 REGISTRY_NAMES = ("calls.js", "calls.json")
 CALL_NAME = re.compile(r"""['"`]([a-z0-9_]+(?:\.[a-z0-9_]+)+)['"`]""")
+BUILT_NAME = re.compile(r"""\b\w+\.(\w+)\s*\+\s*['"`](\.[a-z0-9_]+(?:\.[a-z0-9_]+)*)['"`]""")
 JS_NAME = re.compile(r"""\bname\s*:\s*['"`]([^'"`]+)['"`]""")
 JS_PATH = re.compile(r"""\bpath\s*:\s*['"`]([^'"`]+)['"`]""")
 JS_IMPORT = re.compile(r"""(?:\bfrom|\bimport)\s*['"]([^'"]*/calls\.js)['"]""")
@@ -186,16 +203,24 @@ def registries(files, root):
     return found
 
 
+def built_names(text, sources):
+    """The call names text builds as X.prop + '.verb', one for each value the view's sources give prop."""
+    names = []
+    for prop, verb in dict.fromkeys(BUILT_NAME.findall(text)):
+        value = re.compile(rf"""\b{prop}\s*:\s*['"`]([a-z0-9_]+)['"`]""")
+        names += [v + verb for source in sources for v in value.findall(source)]
+    return names
+
+
 def registry_calls(files, root):
     entries = {}
     for r in registries(files, root):
         for name, path in registry_entries(r).items():
             entries.setdefault(name, path)
     found = {}
-    for f in files:
-        if f.name in REGISTRY_NAMES:
-            continue
-        for name in CALL_NAME.findall(read(f)):
+    sources = {f: read(f) for f in files if f.name not in REGISTRY_NAMES}
+    for f, text in sources.items():
+        for name in CALL_NAME.findall(text) + built_names(text, sources.values()):
             if name in entries:
                 path = TEMPLATE.sub("{}", entries[name])
                 found.setdefault((tuple(segments(path)), path.endswith("/")), f"{f.name} ({name})")
@@ -267,6 +292,7 @@ def source_files(root, names):
 
 
 def check_flow(folder, paths, root, extra_src, refusals):
+    """(rows, catches, leads, pages): a catch is (row id or path, kind, what to print), pages are those that read."""
     pages = [(p, read_page(p, refusals)) for p in paths]
     pages = [(p, page) for p, page in pages if page]
     counted = [(p, page) for p, page in pages
@@ -297,13 +323,14 @@ def check_flow(folder, paths, root, extra_src, refusals):
         for cap in caps:
             label = f"{cap.get('id')} {cap.get('kind')}: {str(cap.get('what'))[:110]}"
             if cap.get("status") == "missing":
-                catches.append(f"missing {label}")
+                catches.append((cap.get("id"), "missing", f"missing {label}"))
             elif cap.get("status") == "waived":
                 leads.append(f"waived by {cap.get('waived_by')} until {cap.get('review')}: {label}")
             elif cap.get("status") == "met" and files:
                 for want in endpoints(cap.get("endpoint") or ""):
                     if not any(exact(list(new), want) or prefix(list(new), want) for (new, _) in called):
-                        catches.append(f"marked met, but the view's source never names /{'/'.join(want)}: {label}")
+                        catches.append((cap.get("id"), f"unnamed /{'/'.join(want)}",
+                                        f"marked met, but the view's source never names /{'/'.join(want)}: {label}"))
             if cap.get("status") != "waived" and (cap.get("writes") or cap.get("spends")):
                 cost = f", spends: {cap['spends']}" if cap.get("spends") else ""
                 leads.append(f"writes or spends, try it on staging only{cost}: {label}")
@@ -315,10 +342,93 @@ def check_flow(folder, paths, root, extra_src, refusals):
         if any(prefix(new, e) or (trailing and exact(new, e)) for e in known):
             leads.append(f"{where} builds a path from /{'/'.join(new)}, read the full path by hand")
         else:
-            catches.append(f"{where} calls /{'/'.join(new)}, which the old screen never called and no added line explains")
+            catches.append((f"/{'/'.join(new)}", "unexplained call",
+                            f"{where} calls /{'/'.join(new)}, which the old screen never called and no added line explains"))
     for ep in added:
         leads.append(f"added endpoint /{'/'.join(ep)}, new to this flow")
-    return rows, catches, leads
+    return rows, catches, leads, pages
+
+
+NOTE = ("Gaps between the old screens and the new ones that were known when this file was written, by flow, kind of catch "
+        "and row. It only ever shrinks: build the row and run --update, which drops it. A new gap is built or waived by "
+        "the owner, never added here. records holds every record file and its row count, so none can go quietly.")
+
+
+def read_baseline(path):
+    """(records, gaps, fault): gaps is a set of (flow, id, kind). fault says why the file cannot be used."""
+    try:
+        data = json.loads(path.read_text())
+        records = {str(k): int(v) for k, v in data["records"].items()}
+        gaps = [(flow, i, kind) for flow, kinds in data["gaps"].items() for kind, ids in kinds.items() for i in ids]
+        if len(set(gaps)) != len(gaps):
+            return records, set(gaps), "lists an entry twice"
+        return records, set(gaps), None
+    except FileNotFoundError:
+        return {}, set(), "is missing"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return {}, set(), f"does not read as a baseline ({type(e).__name__}: {e})"
+
+
+def write_baseline(path, records, gaps):
+    flows = {}
+    for flow, i, kind in sorted(gaps):
+        flows.setdefault(flow, {}).setdefault(kind, []).append(i)
+    path.write_text(json.dumps({"note": NOTE, "records": dict(sorted(records.items())), "gaps": flows},
+                               indent=1, ensure_ascii=False) + "\n")
+
+
+def ratchet(path, given, catches, records, ids, refusals, update, seed):
+    """Print the known gaps and what breaks the baseline. catches: {(flow, id, kind): text}, records: {flow/page:
+    rows, or None when it was refused}, ids: {(flow, row id)}. Returns the exit code."""
+    listed_records, listed, fault = read_baseline(path)
+    if update and seed and fault == "is missing" and not refusals:
+        write_baseline(path, records, set(catches))
+        print(f"\nseeded {path} with {len(catches)} known gaps across {len(records)} records")
+        return 0
+    faults = [f"refused: {x}" for x in refusals]
+    if fault:
+        faults.append(f"the baseline {path} {fault}. Put it back from git: nothing is known without it")
+    else:
+        faults += [f"new: {flow}: {catches[flow, i, kind]}" for flow, i, kind in catches if (flow, i, kind) not in listed]
+        for name, rows in sorted(listed_records.items()):
+            if name not in records:
+                faults.append(f"gone: the record {name} is in the baseline and its file is not in convert/")
+            elif records[name] is not None and records[name] < rows:
+                faults.append(f"gone: the record {name} has {records[name]} rows and had {rows}")
+    droppable = []
+    if not fault and not refusals:
+        for flow, i, kind in sorted(listed - set(catches)):
+            if kind != "unexplained call" and (flow, i) not in ids:
+                faults.append(f"gone: {flow}: {i} is a known gap and its row is no longer in the record")
+            else:
+                droppable.append(f"listed but no longer a gap: {flow}: {i} ({kind})")
+        droppable += [f"record not in the baseline: {name}" for name in sorted(set(records) - set(listed_records))]
+    if update and not faults:
+        write_baseline(path, records, set(catches))
+        print(f"\nupdated {path}: " + ("; ".join(droppable) or "row counts only"))
+        droppable = []
+    known = Counter(k[0] for k in catches if k in listed)
+    by_flow = ", ".join(f"{flow} {n}" for flow, n in known.most_common())
+    left = f"{sum(known.values())} known gaps are still not built, by flow: {by_flow}" if known else "no known gap is left"
+    if fault:
+        left = f"{len(catches)} gaps and calls are open, none of them known without the baseline"
+    elif refusals:
+        left += ". The refused records are not counted"
+    if not faults and not droppable:
+        print(f"\nmet, no new gap. NOT complete: {left}" if known else f"\nmet, no new gap and {left}")
+        return 0
+    print()
+    for line in faults + droppable:
+        print(f"  {line}")
+    if droppable:
+        print(f"  Drop or add the listed lines with: python3 -m glevels.conversion REPO --baseline {given} --update")
+    if update:
+        print("  Nothing was written: --update only drops gaps that are closed and adds new records.")
+    count = Counter(line.split(":")[0].split(" ")[0] for line in faults)
+    print(f"unmet: {count['new']} new, {len(droppable)} to drop or add, {count['refused']} refused, {count['gone']} gone"
+          f"{', no usable baseline' if fault else ''}")
+    print(f"\n{left}")
+    return 1
 
 
 def main(argv=None) -> int:
@@ -327,30 +437,48 @@ def main(argv=None) -> int:
     ap.add_argument("--root", help="the repo the view paths are relative to (default: the folder above convert/)")
     ap.add_argument("--src", action="append", default=[], help="more view source to read, a file or a folder")
     ap.add_argument("--summary", action="store_true", help="print counts only")
+    ap.add_argument("--baseline", help="the known gaps, a file relative to the one TARGET, a repo: fail only on a change from it")
+    ap.add_argument("--update", action="store_true", help="drop closed gaps from the baseline and add new records")
+    ap.add_argument("--seed", action="store_true", help="with --update, write the first baseline")
     a = ap.parse_args(argv)
+    if a.baseline and (len(a.targets) != 1 or Path(a.targets[0]).is_file()):
+        ap.error("--baseline takes one TARGET, the repo")
+    if (a.update or a.seed) and not a.baseline or a.seed and not a.update:
+        ap.error("--update needs --baseline, and --seed needs --update")
     flows = {}
     for t in a.targets:
         target = Path(t)
         if not target.exists():
             print(f"impossible: {t} does not exist")
             return 2
-        for f in parity_files(target):
+        for f in sorted(target.glob("convert/*/parity/*.json")) if a.baseline else parity_files(target):
             flows.setdefault(f.parent, []).append(f)
-    if not flows:
+    if not flows and not a.baseline:
         print("impossible: no parity files found (a repo keeps them at convert/<flow>/parity/*.json)")
         return 2
     refusals, catches, leads, met, total, waived = [], [], [], 0, 0, 0
+    keyed, records, ids = {}, {}, set()
     for folder, paths in sorted(flows.items()):
         root = Path(a.root) if a.root else find_root(paths[0]) or (Path(a.targets[0]) if Path(a.targets[0]).is_dir() else None)
         name = folder.parent.name if folder.name == "parity" else folder.name
-        rows, c, l = check_flow(name, paths, root, a.src, refusals)
+        rows, c, l, pages = check_flow(name, paths, root, a.src, refusals)
+        records.update({f"{name}/{p.stem}": None for p in paths})
+        records.update({f"{name}/{p.stem}": len(page["capabilities"]) for p, page in pages})
+        ids |= {(name, cap.get("id")) for _, page in pages for cap in page["capabilities"] if isinstance(cap, dict)}
+        keyed.update({(name, i, kind): text for i, kind, text in c})
         print(name)
         for stem, tally, n in rows:
             print(f"  {stem:28} {tally['met']} of {n} met, {tally['missing']} missing" + (f", {tally['waived']} waived" if tally["waived"] else ""))
             met, total, waived = met + tally["met"], total + n, waived + tally["waived"]
-        catches += [f"{name}: {x}" for x in c]
+        catches += [f"{name}: {text}" for _, _, text in c]
         leads += [f"{name}: {x}" for x in l]
     print(f"\ntotal: {met} of {total} met, {total - met - waived} missing, {waived} waived, across {sum(len(p) for p in flows.values())} old pages")
+    if a.baseline:
+        if leads and not a.summary:
+            print(f"\nfor the reviewer: {len(leads)}")
+            for l in leads:
+                print(f"  {l}")
+        return ratchet(Path(a.targets[0]) / a.baseline, a.baseline, keyed, records, ids, refusals, a.update, a.seed)
     if refusals:
         print(f"\nrefused: {len(refusals)}, the records cannot be trusted as they stand")
         for r in refusals:
