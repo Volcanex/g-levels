@@ -10,7 +10,8 @@ with a reason (`glevels waive`), or the gate waives itself when running it has s
 Every waiver is a ledger row (result "waived", a `waiver` table), runs the instance's alert, and is printed
 as a line the agent must pass on. Nothing is skipped silently. A waiver covers one commit (the candidate),
 or a number of days; an automatic one also ends when the gate's version changes, since a new sensor
-deserves a fresh run. A gate with `auto_waive = false` (secrets, security) never waives itself.
+deserves a fresh run. A gate with `auto_waive = false` (secrets, security) never waives itself, and one
+with `waivable = false` cannot be waived at all: its remediation says the one way past.
 This is the shape of required checks with a bypass list and an audit log (GitHub rulesets) and of
 flaky-test quarantine with an owner notified (TAP, Buildkite): the block is the default, the bypass is
 cheap, named and visible.
@@ -30,6 +31,30 @@ _NOISE = re.compile(r"0x[0-9a-f]+|\b[0-9a-f]{7,40}\b|\d+(\.\d+)?|/tmp/\S+|127\.0
 
 def now():
     return datetime.datetime.now()
+
+
+def waivable(gate):
+    """False for a gate that states its own way past (its remediation): no skip, no waiver, no waiving itself."""
+    return gate.get("waivable") is not False
+
+
+def parse_skip(text, gates):
+    """GLEVELS_SKIP="gate[,gate]: why" as (gate ids, why, error). Only named gates are skipped: a bare reason
+    once let one sensor that could not start switch off the twenty that could."""
+    head, colon, why = text.partition(":")
+    ids = [x.strip() for x in head.split(",") if x.strip()]
+    if not colon or not ids or not all(re.fullmatch(r"(correct|design)(\.[a-z0-9-]+)+", i) for i in ids):
+        return [], "", "GLEVELS_SKIP has no gate names"
+    why = why.strip()
+    unknown = [i for i in ids if i not in gates]
+    if unknown:
+        return [], why, f"GLEVELS_SKIP names no gate this instance has: {', '.join(unknown)}"
+    held = [i for i in ids if not waivable(gates[i])]
+    if held:
+        return [], why, f"{held[0]} cannot be skipped. {' '.join(gates[held[0]]['remediation'].split())}"
+    if len(why) < 8:
+        return [], why, "GLEVELS_SKIP must say why, in words the operator will read"
+    return ids, why, None
 
 
 def signature(output):
@@ -84,7 +109,7 @@ def listing(rows, repo=None, at=None):
 def auto(history, gate, cfg):
     """(kind, reason) when the gate should waive itself on this repo, from its gate-mode rows (oldest
     first, this gate version only, the current run last), else None."""
-    if gate.get("auto_waive") is False:
+    if gate.get("auto_waive") is False or not waivable(gate):
         return None
     n, k = int(cfg.auto_waive.get("crash_loop", 3)), int(cfg.auto_waive.get("same_fault", 3))
     runs = [r for r in history if r.get("mode") == "gate" and r.get("result") in ("met", "caught", "impossible")]

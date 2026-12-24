@@ -85,6 +85,9 @@ gsp-fasra at `.glevels/packs/fasra`. The theory is in Volcanex/g-research
   g-ui-preact, which g-loom v0.5.5 still carried in web/src/kit). Blobs come from `git ls-tree`/`cat-file --batch`
   on a local clone (`--gloom`, `GLOOM_SRC`, `~/g-loom`); exit 2 when there is no pin, no clone or no pinned sha.
   Advisory on g-studio and fasra-site.
+- `glevels/livecontained.py`: the sensor for `correct.delivery.live-contained`. HEAD must contain every commit that
+  is live (`GLEVELS_LIVE_SHA`, else the command in the repo's `.glevels/live`), by ancestry or as the same patches.
+  Exit 2 when nothing says what is live. A repo joins by recording its live commit and pinning the gate.
 - `glevels/glyphs.py`: the sensor for `correct.copy.house-glyphs`, and with `--text` the reader text
   `correct.copy.voice` hands to ganti. HTML and SVG lose style, script and tags. A script keeps only the
   text of its strings and template literals, at their own line numbers: comments, statements and `${}`
@@ -185,7 +188,8 @@ gsp-fasra at `.glevels/packs/fasra`. The theory is in Volcanex/g-research
 `gate` reads the repo's declared charters and runs over whole inputs: every page in
 `.glevels/pages.json`, every tracked file the gate's paths match, so "no inputs" cannot hide a
 gate. `impossible` on a blocking gate blocks, like `caught`. A `met` is reused for the same git tree,
-so a push hook and the deploy after it run once. Review-only gates are listed, not run (they need
+so a push hook and the deploy after it run once, unless its sensor sets `reuse = false` because the answer
+depends on more than the tree (what is live now). Review-only gates are listed, not run (they need
 an independent reviewer). Exit 0 clear, 1 blocked, 2 config error. Where it is wired: g-studio's
 `.githooks/pre-push` and `deploy/h2/install-host.sh` (`deploy/h2/gate.sh`); gsp-fasra's
 `os/dev/stage promote` and its `.github/workflows/glevels.yml`.
@@ -207,8 +211,14 @@ report on stdout is unchanged and still prints only at the end. `GLEVELS_PROGRES
 overrule one when it is overkill:
 
     glevels waive <gate> --repo . --reason "why"        this commit only (--days N, at most 30, for longer)
-    GLEVELS_SKIP="why" git push   (or the deploy)       waive every selected gate for this commit
+    GLEVELS_SKIP="<gate>[,<gate>]: why" git push        the same, for the gates it names, at one push or deploy
     glevels waivers / glevels unwaive <gate> --repo .   list / end them
+
+`GLEVELS_SKIP` skips only the gates it names and the rest still run. A bare reason is refused (exit 2) with the
+form to use, filled in with the gates that last stopped this tree: until 1.1.0 it waived every gate, so one sensor
+that could not start switched off the twenty that could. A gate with `waivable = false` takes no skip, no waiver
+and never waives itself; its remediation says the one way past (`correct.delivery.live-contained`:
+`GLEVELS_LIVE_DROP="<live sha>: why"`, kept in the ledger row).
 
 Every waiver is a ledger row with who and why, runs the instance alert (Gabriel's: the ntfy spine
 via `gp-core/levels/alert`), shows in gcommand /levels (`export.snapshot()["waivers"]`) and prints a
@@ -339,7 +349,7 @@ charters.
 ## Writing a gate
 
 Fields are checked by `glevels lint`: id, version, kind (`correcting` or `design`),
-trigger (`every-run`, `milestone`, `on-demand`), optional skill, principle, guidance, sensor, pass,
+trigger (`every-run`, `milestone`, `deploy`: only a whole-repo `glevels gate`, never a push; `on-demand`), optional skill, principle, guidance, sensor, pass,
 remediation, origin, written_against. A design gate also names its generators,
 judge, saturation rule, probe and budget. Test a new gate against the original failure, a
 related one and clean work. Bump `version` when the sensor or pass criteria change,

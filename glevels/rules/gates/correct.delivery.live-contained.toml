@@ -1,0 +1,37 @@
+id = "correct.delivery.live-contained"
+version = 1
+kind = "correcting"
+# Every whole-repo `glevels gate`, so a deploy script older than this gate runs it too. Never at a push
+# (--changed): pushing a branch takes nothing off a live service.
+trigger = "deploy"
+# Not GLEVELS_SKIP, not `glevels waive`, not itself: the only way past is to name what is dropped (remediation).
+waivable = false
+principle = "A deploy contains the commit that is live, or names what it takes away and why."
+guidance = """
+What is live may have come from a branch nobody merged. Before deploying, look up the live commit and check that
+yours contains it (`git merge-base --is-ancestor <live> HEAD`); merge it if not. After a deploy from a branch,
+merge that branch into the one the next deploy will come from, the same day.
+A repo joins by recording the commit each deploy makes live, committing `.glevels/live` (a shell command that
+prints that sha, or `none` before the first deploy; one line for each part installed on its own, such as an app and
+its host files) and pinning this gate as blocking in its charter. Its deploy script runs `glevels gate --repo .
+--gate correct.delivery.live-contained` first, because it takes a second, and again right before the switch,
+because another deploy can go live while the slow gates run.
+"""
+pass = "met: HEAD contains the live commit, by ancestry or as the same patches, or GLEVELS_LIVE_DROP names the live commit and says why it goes. There is no attempted. No record of what is live is impossible, which blocks."
+remediation = "Merge the live commit into what you are deploying and run again. If nothing says what is live, find out and record it; do not guess. To take the listed commits off on purpose, such as a rollback: GLEVELS_LIVE_DROP=\"<live sha>: why\" <the same command>, and tell the operator what went."
+written_against = { model = "claude-opus-5-6", date = "2026-12-24" }
+
+[sensor]
+# Exit 1 lists the live commits that would go, 2 when it cannot tell what is live.
+type = "command"
+run = "{python} -m glevels.livecontained {repo}"
+cannot_run_exit = 2
+timeout = 120
+# A deliberate drop is kept in the ledger row of the met.
+report = true
+# The answer depends on what is live, not only on this tree, so a met is never reused.
+reuse = false
+
+[origin]
+date = "2026-12-22"
+incident = "A feature went live from an unmerged branch. Two days later a deploy from another branch, which never had it, replaced it, and a customer's pushes stopped reaching their live project for two days. No gate compared the deploy with what was live."

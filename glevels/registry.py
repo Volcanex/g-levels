@@ -14,7 +14,7 @@ ROOT = Path(os.environ.get("GLEVELS_ROOT") or config.LEGACY_ROOT)
 RESULTS = ("met", "attempted", "waived", "impossible")
 GATE_FIELDS = ("id", "version", "kind", "principle", "guidance", "sensor", "pass", "remediation", "origin", "written_against")
 KINDS = ("correcting", "design")
-TRIGGERS = ("every-run", "milestone", "on-demand")
+TRIGGERS = ("deploy", "every-run", "milestone", "on-demand")
 SENSORS = {"command": "run", "review": "rubric", "hook": "hook"}
 DESIGN_FIELDS = {"generators", "judge", "saturation", "probe", "budget"}
 # A retired gate or charter keeps its file as the record of what it held and why it went. A retired
@@ -342,6 +342,9 @@ def lint(gates, charters, today=None, retired=None):
             problems.append(f"gate {gid}: sensor report must be true or false")
         elif SENSORS[s["type"]] not in s:
             problems.append(f"gate {gid}: {s['type']} sensor needs {SENSORS[s['type']]}")
+        for field, table in (("waivable", g), ("auto_waive", g), ("reuse", s)):
+            if not isinstance(table.get(field, True), bool):
+                problems.append(f"gate {gid}: {field} must be true or false")
         if "skill" in g and SKILLS.is_dir() and not (SKILLS / g["skill"] / "SKILL.md").exists():
             problems.append(f"gate {gid}: skill {g['skill']} not found in {SKILLS}")
     pinned = {e["id"] for c in charters.values() for e in c.get("gates", [])}

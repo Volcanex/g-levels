@@ -148,14 +148,79 @@ def test_gate_clear_then_blocked_then_waived_for_this_commit_only(instance):
     assert "correct.demo.flag" in glevels("waivers", cwd=repo).stdout
 
 
-def test_skip_records_a_waiver_per_gate_and_alerts(instance):
+def gate(repo, *more, **env):
+    return glevels("gate", "--repo", str(repo), "--blocking", *more, cwd=repo, **env)
+
+
+def test_a_skip_covers_only_the_gates_it_names(instance):
     tmp, repo = instance
+    commit(repo, "CRASH")
+    r = gate(repo, GLEVELS_SKIP="correct.demo.crash: the disk is full, nothing to do with this change")
+    assert r.returncode == 0 and "SKIPPED correct.demo.crash on" in r.stdout
+    got = {x["gate"]: x["result"] for x in ledger(tmp)}
+    assert got == {"correct.demo.crash": "waived", "correct.demo.flag": "met", "correct.demo.secret": "met"}
+    row = next(x for x in ledger(tmp) if x["result"] == "waived")
+    assert row["waiver"]["kind"] == "skip" and row["note"].startswith("the disk is full")
+    assert "skipped correct.demo.crash" in (tmp / "alerts.txt").read_text()
+
+
+def test_one_gate_that_cannot_run_does_not_hide_another_that_catches(instance):
+    """2026-12-22: a sensor short of disk was skipped with a bare reason, and the other 20 gates went with it."""
+    tmp, repo = instance
+    commit(repo, "CRASH")
     commit(repo, "FAIL")
-    r = glevels("gate", "--repo", str(repo), "--blocking", cwd=repo, GLEVELS_SKIP="hotfix, operator asked")
-    assert r.returncode == 0 and "SKIPPED 3 gate(s)" in r.stdout
-    rows = [x for x in ledger(tmp) if x["result"] == "waived"]
-    assert len(rows) == 3 and all(x["waiver"]["kind"] == "skip" for x in rows)
-    assert "hotfix" in (tmp / "alerts.txt").read_text()
+    r = gate(repo, GLEVELS_SKIP="correct.demo.crash: the disk is full")
+    assert r.returncode == 1 and "BLOCKED by 1 gate(s): correct.demo.flag" in r.stdout
+
+
+def test_a_bare_skip_is_refused_and_prints_the_form_for_what_stopped_this_tree(instance):
+    tmp, repo = instance
+    commit(repo, "CRASH")
+    before = gate(repo, GLEVELS_SKIP="hotfix, operator asked")
+    assert before.returncode == 2 and "run without GLEVELS_SKIP first" in before.stderr and not ledger(tmp)
+    assert gate(repo).returncode == 1
+    n = len(ledger(tmp))
+    r = gate(repo, GLEVELS_SKIP="hotfix, operator asked")
+    assert r.returncode == 2 and "GLEVELS_SKIP='correct.demo.crash: hotfix, operator asked'" in r.stderr
+    assert len(ledger(tmp)) == n and not (tmp / "alerts.txt").exists()
+
+
+@pytest.mark.parametrize("skip, says", [
+    ("correct.demo.nope: some long reason", "no gate this instance has"),
+    ("correct.demo.flag: no", "must say why"),
+    ("all: some long reason", "no gate names"),
+    ("note: some long reason", "no gate names"),
+])
+def test_a_skip_that_does_not_parse_is_refused(instance, skip, says):
+    tmp, repo = instance
+    r = gate(repo, GLEVELS_SKIP=skip)
+    assert r.returncode == 2 and says in r.stderr and not ledger(tmp)
+
+
+def test_a_gate_that_is_not_waivable_holds_against_every_override(instance):
+    tmp, repo = instance
+    f = tmp / "pack" / "gates" / "correct.demo.flag.toml"
+    f.write_text(f.read_text().replace("version = 1", "version = 1\nwaivable = false", 1))
+    commit(repo, "FAIL")
+    r = gate(repo, GLEVELS_SKIP="correct.demo.flag: please let me through")
+    assert r.returncode == 2 and "cannot be skipped. fix the thing" in r.stderr
+    r = glevels("waive", "correct.demo.flag", "--repo", str(repo), "--reason", "please let me through", cwd=repo)
+    assert r.returncode and "cannot be waived. fix the thing" in r.stderr
+    for n in range(3):                      # same_fault = 2 would waive any other gate by now
+        commit(repo, f"try{n}")
+        r = gate(repo)
+        assert r.returncode == 1 and "BLOCKED" in r.stdout and "GLEVELS_SKIP" not in r.stdout
+    assert not [x for x in ledger(tmp) if x["result"] == "waived"]
+
+
+def test_a_sensor_that_reads_more_than_the_tree_is_never_answered_from_the_ledger(instance):
+    tmp, repo = instance
+    f = tmp / "pack" / "gates" / "correct.demo.where.toml"
+    f.write_text(f.read_text() + "reuse = false\n")
+    for _ in range(2):
+        assert glevels("gate", "--repo", str(repo), cwd=repo).returncode == 0
+    ran = [x["gate"] for x in ledger(tmp)]
+    assert ran.count("correct.demo.where") == 2 and ran.count("correct.demo.flag") == 1
 
 
 def test_crash_loop_waives_itself_with_an_alert(instance):

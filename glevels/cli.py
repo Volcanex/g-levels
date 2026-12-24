@@ -322,6 +322,8 @@ def touches(entry, files):
 
 def selected_gates(a, gates, scoped, files):
     triggers = set(registry.TRIGGERS) if a.all else {"every-run", "milestone"}
+    if files is None:
+        triggers.add("deploy")
     out = []
     for e in scoped:
         g = gates.get(e["id"])
@@ -337,6 +339,19 @@ def selected_gates(a, gates, scoped, files):
             continue
         out.append((e, g))
     return out
+
+
+def skip_help(name, candidate, why, gates):
+    """How to write the skip that was meant, with the gates that last stopped this very tree filled in."""
+    last = {r["gate"]: r["result"] for r in rows()
+            if r.get("mode") == "gate" and r["repo"] == name and r.get("candidate") == candidate}
+    stopped = [g for g, result in last.items()
+               if result in ("caught", "impossible") and g in gates and waivers.waivable(gates[g])]
+    text = "GLEVELS_SKIP names the gates it skips; every other gate still runs. Nothing was skipped.\n"
+    if stopped:
+        return text + f"These stopped this tree last time:\n  GLEVELS_SKIP={shlex.quote(','.join(stopped) + ': ' + why)} <the same command>"
+    return text + ("  GLEVELS_SKIP=\"<gate>[,<gate>]: why\" <the same command>\n"
+                   "No gate has stopped this tree yet: run without GLEVELS_SKIP first to see which do.")
 
 
 def cmd_gate(a):
@@ -360,16 +375,23 @@ def cmd_gate(a):
     candidate = gate_candidate(repo)
     by = os.environ.get("GLEVELS_BY", "gate")
     skip = os.environ.get("GLEVELS_SKIP", "").strip()
+    if skip:
+        named, why, error = waivers.parse_skip(skip, gates)
+        if error:
+            print(f"glevels gate: {error}\n{skip_help(name, candidate, why or skip, gates)}", file=sys.stderr)
+            return 2
     print(f"{name}  charter {cid}  instance {cfg.instance}  candidate {candidate[:12]}  "
           f"{len(picked)} gate(s){' (blocking)' if a.blocking else ''}{' for ' + a.changed if a.changed else ''}")
     if skip:
-        for e, g in picked:
-            record(g["id"], g["version"], e["charter"], name, "", "waived", skip, by=by, candidate=candidate,
+        hit = [(e, g) for e, g in picked if g["id"] in named]
+        for e, g in hit:
+            record(g["id"], g["version"], e["charter"], name, "", "waived", why, by=by, candidate=candidate,
                    mode="gate", waiver={"scope": "candidate", "kind": "skip", "auto": False})
-        waivers.alert(cfg, f"glevels: {name} skipped {len(picked)} gate(s)", f"by {by}: {skip}")
-        print(f"SKIPPED {len(picked)} gate(s) on {name}@{candidate[:12]} by {by}: {skip}\n"
-              f"  Recorded and alerted. Tell the operator in your report.")
-        return 0
+        if hit:
+            ids = ", ".join(g["id"] for _, g in hit)
+            waivers.alert(cfg, f"glevels: {name} skipped {ids}", f"by {by}: {why}")
+            print(f"SKIPPED {ids} on {name}@{candidate[:12]} by {by}: {why}\n"
+                  f"  Recorded and alerted; the other gates still run. Tell the operator in your report.")
     log = rows()
     report, blocked, notes = [], [], []
     global PROGRESS
@@ -380,9 +402,10 @@ def cmd_gate(a):
             gid, blocking = g["id"], bool(e.get("blocking"))
             started = time.monotonic()
             past = [r for r in log if r.get("mode") == "gate" and r["gate"] == gid and r["version"] == g["version"]
-                    and r["repo"] == name and r.get("candidate") == candidate and r["result"] == "met"]
+                    and r["repo"] == name and r.get("candidate") == candidate and r["result"] == "met"
+                    and g["sensor"].get("reuse") is not False]
             mechanical = g["sensor"]["type"] == "command" or "run" in g["sensor"]
-            w = waivers.active(log, gid, g["version"], name, candidate)
+            w = waivers.active(log, gid, g["version"], name, candidate) if waivers.waivable(g) else None
             if e["waiver"]:
                 result, detail = "waived", f"charter exception: {e['waiver']['reason']}"
             elif w is not None:
@@ -447,11 +470,13 @@ def cmd_gate(a):
         print(json.dumps({"repo": name, "charter": cid, "candidate": candidate, "blocked": blocked,
                           "gates": [{"gate": g, "blocking": b, "result": r} for g, b, r, _ in report]}))
     if blocked:
-        print(f"\nBLOCKED by {len(blocked)} gate(s): {', '.join(blocked)}\n"
-              f"Fix the work and run again. If the gate should not hold this change, waive it with a reason, "
-              f"which is recorded and shown to the operator:\n"
-              f"  glevels waive <gate> --repo {shlex.quote(str(repo))} --reason \"why\"\n"
-              f"or, for a whole push or deploy: GLEVELS_SKIP=\"why\" <the same command>")
+        print(f"\nBLOCKED by {len(blocked)} gate(s): {', '.join(blocked)}\nFix the work and run again.")
+        open_to = [b for b in blocked if waivers.waivable(gates[b])]
+        if open_to:
+            print(f"If a gate should not hold this change, waive it with a reason, which is recorded and shown "
+                  f"to the operator:\n"
+                  f"  glevels waive <gate> --repo {shlex.quote(str(repo))} --reason \"why\"\n"
+                  f"or, for this push or deploy: GLEVELS_SKIP=\"{','.join(open_to)}: why\" <the same command>")
         return 1
     print("\nclear" + (" (with waivers)" if any(r[2] == "waived" for r in report) else ""))
     return 0
@@ -463,6 +488,8 @@ def cmd_waive(a):
     gates, charters = registry.load_gates(), registry.load_charters()
     if a.gate not in gates:
         sys.exit(f"unknown gate {a.gate}")
+    if not waivers.waivable(gates[a.gate]):
+        sys.exit(f"{a.gate} cannot be waived. {' '.join(gates[a.gate]['remediation'].split())}")
     if len(a.reason.strip()) < 8:
         sys.exit("--reason must say why, in words the operator will read")
     repo = registry.repo_of(Path(a.repo).resolve())
